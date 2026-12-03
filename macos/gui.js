@@ -34,38 +34,56 @@ function run(argv) {
     let inTick = false;
     const smokeOut = ObjC.deepUnwrap($.NSProcessInfo.processInfo.environment).AGY_GUI_SMOKE_OUT || '';
 
-    ObjC.registerSubclass({
-        name: 'AgyGlassWindow',
-        superclass: 'NSWindow',
-        methods: {
+    function registerBoolSubclass(baseName, superclass, buildMethods) {
+        const variants = [
+            { suffix: '_b', boolType: 'bool', yesVal: true, noVal: false },
+            { suffix: '_c', boolType: 'char', yesVal: 1, noVal: 0 }
+        ];
+        let lastErr = null;
+        for (const v of variants) {
+            const clsName = baseName + v.suffix;
+            try {
+                ObjC.registerSubclass({
+                    name: clsName,
+                    superclass: superclass,
+                    methods: buildMethods(v)
+                });
+                return $[clsName];
+            } catch (err) {
+                lastErr = err;
+            }
+        }
+        throw lastErr;
+    }
+
+    const AgyGlassWindow = registerBoolSubclass('AgyGlassWindow', 'NSWindow', function (v) {
+        return {
             'canBecomeKeyWindow': {
-                types: ['bool', []],
-                implementation: function () { return true; }
+                types: [v.boolType, []],
+                implementation: function () { return v.yesVal; }
             },
             'canBecomeMainWindow': {
-                types: ['bool', []],
-                implementation: function () { return true; }
+                types: [v.boolType, []],
+                implementation: function () { return v.yesVal; }
             }
-        }
+        };
     });
 
-    ObjC.registerSubclass({
-        name: 'AgyWebView',
-        superclass: 'WKWebView',
-        methods: {
+    const AgyWebView = registerBoolSubclass('AgyWebView', 'WKWebView', function (v) {
+        return {
             'acceptsFirstResponder': {
-                types: ['bool', []],
-                implementation: function () { return true; }
+                types: [v.boolType, []],
+                implementation: function () { return v.yesVal; }
             },
             'mouseDownCanMoveWindow': {
-                types: ['bool', []],
-                implementation: function () { return false; }
+                types: [v.boolType, []],
+                implementation: function () { return v.noVal; }
             }
-        }
+        };
     });
 
     const rect = $.NSMakeRect(0, 0, 660, 476);
-    win = $.AgyGlassWindow.alloc.initWithContentRectStyleMaskBackingDefer(
+    win = AgyGlassWindow.alloc.initWithContentRectStyleMaskBackingDefer(
         rect,
         $.NSWindowStyleMaskBorderless | $.NSWindowStyleMaskMiniaturizable,
         $.NSBackingStoreBuffered,
@@ -313,7 +331,7 @@ function run(argv) {
     });
 
     const config = $.WKWebViewConfiguration.alloc.init;
-    webView = $.AgyWebView.alloc.initWithFrameConfiguration(win.contentView.bounds, config);
+    webView = AgyWebView.alloc.initWithFrameConfiguration(win.contentView.bounds, config);
     webView.setValueForKey($.NSNumber.numberWithBool(false), 'drawsBackground');
     webView.autoresizingMask = $.NSViewWidthSizable | $.NSViewHeightSizable;
     win.contentView.addSubview(webView);
