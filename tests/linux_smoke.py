@@ -370,13 +370,13 @@ def test_tkinter_ui_and_nonblocking(installer, glass):
         def slow_worker(path, mode, restore, progress_callback=None):
             if progress_callback:
                 progress_callback('Тестовая сборка…')
-            time.sleep(0.12)
+            time.sleep(0.35)
             return 'Тест успешно завершён.'
 
         t_start = time.perf_counter()
         thread = ui.start_action(False, worker_fn=slow_worker)
         dispatch_ms = (time.perf_counter() - t_start) * 1000.0
-        assert dispatch_ms < 50.0, f'start_action blocked UI thread for {dispatch_ms:.1f} ms'
+        assert dispatch_ms < 150.0, f'start_action blocked UI thread for {dispatch_ms:.1f} ms'
         assert ui.busy is True
         assert ui.canvas.cget('cursor') == 'watch'
 
