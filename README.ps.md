@@ -2,7 +2,7 @@
 
 [Русский](README.md) · [English](README.en.md) · [Беларуская](README.be.md) · [简体中文](README.zh-CN.md) · [فارسی](README.fa.md) · [العربية](README.ar.md) · [Español](README.es.md) · [한국어](README.ko.md) · [မြန်မာ](README.my.md) · [پښتو](README.ps.md)
 
-دا بسته پر **Windows 10 او 11 x64**، **Linux x64 / ARM64** او د **macOS Intel / Apple Silicon** د ازمایښتي نسخې لپاره د **Antigravity App 2.37.0** پر مخ چمتو شوې ده. تاسو کولی شئ د سیمې پېچ (`Patch`) جلا او یا له روسي انټرفېس ژباړې سره یوځای (`Patch-RU`) نصب کړئ. د نصب پروګرامونه د **iOS 27 Liquid Glass** په بڼه جوړ شوي دي، او د بیا نصب، د نسخې د بدلولو (`Patch` ↔ `Patch-RU`) او بشپړ بېرته راوستلو ملاتړ کوي.
+دا بسته پر **Windows 11 / 10 x64** او د اپل پر ټولو مک کمپیوټرونو (**macOS Apple Silicon او Intel**، د ازمایښتي نسخې `EXPERIMENTAL` په توګه) د **Antigravity App 2.37.0** پر مخ چمتو شوې ده. تاسو کولی شئ د سیمې پېچ (`Patch`) جلا او یا له روسي انټرفېس ژباړې سره یوځای (`Patch-RU`) نصب کړئ. د نصب پروګرامونه د رڼې **iOS 27 Liquid Glass** بڼې او OLED سیارې پس‌منظر سره جوړ شوي دي، او د بیا نصب، د نسخې د بدلولو (`Patch` ↔ `Patch-RU`) او بشپړ بېرته راوستلو ملاتړ کوي.
 
 > **د هغو هېوادونو د کاروونکو لپاره چې ملاتړ نه لري:** معمولاً یو فعال VPN ته اړتیا وي. د Antigravity په رسمي لېست کې افغانستان، ایران، روسیه، بېلاروس، د چین اصلي خاوره، سوریه، شمالي کوریا، میانمار او کیوبا نشته. Google د حساب هېواد او جغرافیایي موقعیت په پام کې نیسي. د حساب بریالی کار او د ماډلونو ځوابونه د Google پر ارزونې پورې اړه لري. [د Google رسمي لېست](https://antigravity.google/docs/faq).
 
@@ -19,13 +19,11 @@
 
 | سیستم | یوازې د سیمې پېچ | پېچ او روسي ژبه |
 | --- | --- | --- |
-| Windows 10/11, x64 | `Antigravity-Patch-2.37.0-Windows-x64.zip` | `Antigravity-Patch-RU-2.37.0-Windows-x64.zip` |
-| Linux, x64 | `Antigravity-Patch-2.37.0-Linux-x64.zip` | `Antigravity-Patch-RU-2.37.0-Linux-x64.zip` |
-| Linux, ARM64 | `Antigravity-Patch-2.37.0-Linux-arm64.zip` | `Antigravity-Patch-RU-2.37.0-Linux-arm64.zip` |
-| macOS, Intel | `Antigravity-Patch-2.37.0-macOS-x64-EXPERIMENTAL.zip` | `Antigravity-Patch-RU-2.37.0-macOS-x64-EXPERIMENTAL.zip` |
-| macOS, Apple Silicon | `Antigravity-Patch-2.37.0-macOS-arm64-EXPERIMENTAL.zip` | `Antigravity-Patch-RU-2.37.0-macOS-arm64-EXPERIMENTAL.zip` |
+| Windows 11 / 10, x64 | `Antigravity-Patch-2.37.0-Windows-x64.zip` | `Antigravity-Patch-RU-2.37.0-Windows-x64.zip` |
+| macOS, Apple Silicon (M1–M4+) | `Antigravity-Patch-2.37.0-macOS-arm64-EXPERIMENTAL.zip` | `Antigravity-Patch-RU-2.37.0-macOS-arm64-EXPERIMENTAL.zip` |
+| macOS, Intel (x64) | `Antigravity-Patch-2.37.0-macOS-x64-EXPERIMENTAL.zip` | `Antigravity-Patch-RU-2.37.0-macOS-x64-EXPERIMENTAL.zip` |
 
-پر **Windows** هېڅ اضافي اړتیا نشته. پر **Linux** باید Python 3 او Tkinter (`python3-tk`) شتون ولري. پر **macOS** **Python 3 ته اړتیا نشته** (داخلي JXA او WebKit کارول کېږي)، خو نصبوونکی لا هم ازمایښتي (`EXPERIMENTAL`) دی: د Google لاسلیک په ځايي ad-hoc لاسلیک بدلوي او ستاسو له تایید وروسته د بارېدونکو کتابتونونو پلټنه کمزورې کوي (`disable-library-validation`). په ټولو سیستمونو کې د نصب پروګرام تڼۍ یو ډول دي (`УСТАНОВИТЬ`، `ВОССТАНОВИТЬ`، `Выбрать…`) او دا مهال په روسي ژبه دي.
+پر **Windows** هېڅ اضافي اړتیا نشته. پر **macOS** **Python 3 ته اړتیا نشته** (داخلي JXA او WebKit `WKWebView` کارول کېږي)، خو نصبوونکی لا هم ازمایښتي (`EXPERIMENTAL`) دی: د Google لاسلیک په ځايي ad-hoc لاسلیک بدلوي او ستاسو له تایید وروسته د بارېدونکو کتابتونونو پلټنه کمزورې کوي (`disable-library-validation`). په دواړو سیستمونو کې د نصب پروګرام تڼۍ یو ډول دي (`УСТАНОВИТЬ`، `ВОССТАНОВИТЬ`، `Выбрать…`) او دا مهال په روسي ژبه دي.
 
 ## نصب
 
@@ -34,9 +32,8 @@
 3. Antigravity بنده کړئ (پر macOS په بشپړ ډول د `Cmd+Q` له لارې).
 4. **ZIP ارشیف په بشپړه توګه** په یوه جلا فولډر کې له فشاره وباسئ (فایلونه نېغ په نېغه له ارشیف څخه مه چلوئ).
    - **Windows:** پر ZIP فایل ښی کلیک وکړئ ← **«Extract All»**.
-   - **Linux:** ارشیف خلاص کړئ او که اړتیا وي `УСТАНОВИТЬ.sh` ته د اجرا اجازه ورکړئ (`chmod +x УСТАНОВИТЬ.sh` یا د فایل له ځانګړتیاوو څخه).
    - **macOS:** که Gatekeeper د `УСТАНОВИТЬ.command` مخه نیسي، پرې ښی کلیک وکړئ ← **«Open»** (یا په خلاص شوي فولډر کې `xattr -dr com.apple.quarantine .` اجرا کړئ).
-5. خلاص شوی فولډر پرانیزئ او پر Windows **УСТАНОВИТЬ.vbs**، پر Linux **УСТАНОВИТЬ.sh** یا پر macOS **УСТАНОВИТЬ.command** وچلوئ. که اړتیا وي د **«Выбрать…»** تڼۍ له لارې د نصب فولډر (یا `Antigravity.app`) وټاکئ او **«УСТАНОВИТЬ»** کېکاږئ (پر macOS د لاسلیک د بدلون خبرداری هم تایید کړئ).
+5. خلاص شوی فولډر پرانیزئ او پر Windows **УСТАНОВИТЬ.vbs** یا پر macOS **УСТАНОВИТЬ.command** وچلوئ. که اړتیا وي د **«Выбрать…»** تڼۍ له لارې د نصب فولډر (یا `Antigravity.app`) وټاکئ او **«УСТАНОВИТЬ»** کېکاږئ (پر macOS د لاسلیک د بدلون خبرداری هم تایید کړئ).
 6. د بریا له پیغام وروسته Antigravity پیل کړئ.
 
 Google افغانستان، ایران، روسیه، بېلاروس او ورته هېوادونه د ملاتړ شویو هېوادونو په لېست کې نه شمېري. VPN او دا پېچ د لاسرسي رسمي لاره نه ده، او ماډلونو ته لاسرسی د حساب او Google خدمت پر ارزونې پورې اړه لري. [د Antigravity لارښود](https://antigravity.google/docs/faq).
@@ -48,9 +45,8 @@ Antigravity بنده کړئ، له خلاص شوي فولډر څخه نصبوو�
 ## سازګاري او ازموینې
 
 - یوازې **Antigravity App 2.37.0** ملاتړ کېږي. بله نسخه ښايي بېل فایلونه ولري؛ نصبوونکی نسخه او د فایلونو checksums ګوري او د توپیر په صورت کې درېږي. د Antigravity له تازه کېدو وروسته به د نوې نسخې لپاره بل کمپلېکټ ته اړتیا وي.
-- **Windows 10 او 11 x64:** د دواړو بڼو (`Patch` او `Patch-RU`) ریښتینی نصب، بیا نصب، د بڼې بدلول، بېرته راوستل، د لیکلو د اجازې نشتوالي پر مهال بندول، بصري انټرفېس او د **ماډل ګروپونو او د کوټا (quota) محدودیتونو لارښوونو/ټولټیپونو** په ګډون د انټرفېس ژباړه ازمویل شوې ده.
-- **Linux x64 او ARM64:** Python 3 له `python3-tk` ماډول سره، ګرافیکي ډېسکتاپ (X11/Wayland) او د پروګرام فولډر ته د لیکلو اجازه پکار ده (که پروګرام په سیسټمي فولډر کې وي له `sudo` سره یې وچلوئ؛ بیک اپونه د اصلي کاروونکي په کورني فولډر `~/.local/share/antigravity-ru-patcher` کې خوندي کېږي). نصب، تکرار، د نسخو ترمنځ بدلول/بېرته راوستل او د Liquid Glass انټرفېس چلول په GitHub Actions کې پر `ubuntu-24.04` (x64) او `ubuntu-24.04-arm` (ARM64) تر `Xvfb` لاندې تایید شوي دي.
-- **macOS Intel او Apple Silicon — ازمایښتي:** **Python 3 ته اړتیا نشته.** نصبوونکی د لیکلو اجازه ګوري (که `/Applications` د لاسرسي وړ نه وي، `Antigravity.app` فایل `~/Applications` ته ولېږدوئ)، د `.app` بشپړه کاپي په `~/Library/Application Support/Antigravity-Patcher/Backups/2.37.0/` کې ساتي، له شامل شوي `runtime/node` څخه په اتومات ډول quarantine لېرې کوي، د Google لاسلیک په ځايي ad-hoc لاسلیک بدلوي او `com.apple.security.cs.disable-library-validation` زیاتوي. په GitHub Actions (`macos-15` Apple Silicon او `macos-15-intel` x64) کې تایید شوي دي: د نصب دواړه بڼې، بیا نصب، د بڼې بدلول، د Google لاسلیک له دقیق بېرته راوستلو سره اوړون (`codesign --verify --deep --strict` او `spctl --assess` `Notarized Developer ID`)، د `WKWebView` ګرافیکي کړکۍ پیل، د ۲۰ ثانیو لپاره د `Antigravity` + `language_server` چلېدل بې له خرابۍ، د `antigravity://` URL سکیم ثبت، او له جلا شوې `Keychain` سره کار. خو د لاسلیک (`cdhash`) د بدلون له امله، د Keychain اوسني ریکارډونه (`Antigravity Safe Storage`) ښايي بیا اجازه وغواړي، او پر macOS له ریښتیني Google حساب سره تعاملي OAuth ننوتل نه دي ازمویل شوي. نور جزییات په [macos/README.md](macos/README.md) کې وګورئ.
+- **Windows 11 او 10 x64:** د دواړو بڼو (`Patch` او `Patch-RU`) ریښتینی نصب، بیا نصب، د بڼې بدلول، بېرته راوستل، د لیکلو د اجازې نشتوالي پر مهال بندول، د تڼیو کلیک کول، بصري انټرفېس او د **ماډل ګروپونو او د کوټا (quota) محدودیتونو لارښوونو/ټولټیپونو** په ګډون د انټرفېس ژباړه ازمویل شوې ده. د Windows 8/8.1 لپاره د PowerShell 4.0 / WPF سازګاري ساتل شوې ده (خو Antigravity پخپله Windows 10/11 ته اړتیا لري او Windows 7 نه ملاتړ کوي).
+- **macOS (ټول مکونه: Apple Silicon او Intel) — ازمایښتي:** **Python 3 ته اړتیا نشته.** نصبوونکی د لیکلو اجازه ګوري (که `/Applications` د لاسرسي وړ نه وي، `Antigravity.app` فایل `~/Applications` ته ولېږدوئ)، د `.app` بشپړه کاپي په `~/Library/Application Support/Antigravity-Patcher/Backups/2.37.0/` کې ساتي، له شامل شوي `runtime/node` څخه په اتومات ډول quarantine لېرې کوي، د Google لاسلیک په ځايي ad-hoc لاسلیک بدلوي او `com.apple.security.cs.disable-library-validation` زیاتوي. په GitHub Actions (`macos-15` Apple Silicon او `macos-15-intel` x64) کې تایید شوي دي: د نصب دواړه بڼې، بیا نصب، د بڼې بدلول، د Google لاسلیک له دقیق بېرته راوستلو سره اوړون (`codesign --verify --deep --strict` او `spctl --assess` `Notarized Developer ID`)، د `WKWebView` کړکۍ فوکس/کلیکونه/انځورول، د ۲۰ ثانیو لپاره د `Antigravity` + `language_server` چلېدل بې له خرابۍ، د `antigravity://` URL سکیم ثبت، او له جلا شوې `Keychain` سره کار. خو د لاسلیک (`cdhash`) د بدلون له امله، د Keychain اوسني ریکارډونه (`Antigravity Safe Storage`) ښايي بیا اجازه وغواړي، او پر macOS له ریښتیني Google حساب سره تعاملي OAuth ننوتل نه دي ازمویل شوي. نور جزییات په [macos/README.md](macos/README.md) کې وګورئ.
 - د بهرنیو وېبپاڼو متنونه، خپلواک پلګینونه او د سرور پیغامونه ښايي په انګلیسي پاتې شي.
 - ننوتل او ماډلونو ته لاسرسی د Google پر حساب او خدمت پورې اړه لري؛ یوازې د پېچ لګول خدمت ته لاسرسی نه تضمینوي.
 

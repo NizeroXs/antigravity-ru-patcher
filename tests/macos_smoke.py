@@ -73,7 +73,7 @@ def stage_kit(repo, dest_dir, mode):
     os.chmod(dest_dir / 'УСТАНОВИТЬ.command', 0o755)
     m = dest_dir / 'macos'
     m.mkdir(exist_ok=True)
-    for f in ('core.js', 'gui.js', 'ui.html', 'README.md'):
+    for f in ('core.js', 'gui.js', 'ui.html', 'README.md', 'oled-planet.jpg'):
         shutil.copy2(repo / 'macos' / f, m / f)
     (m / 'mode.txt').write_text(mode + '\n', encoding='utf-8')
     if mode == 'full':
@@ -215,9 +215,16 @@ def main():
             gui_info = json.loads(gui_smoke.read_text(encoding='utf-8'))
             print('WKWebView Liquid Glass GUI smoke:', gui_info)
             assert gui_info.get('ready') is True
+            assert gui_info.get('wallpaperReady') is True
             dom = gui_info.get('dom') or {}
             assert dom.get('width') == 1320 and dom.get('height') == 952
             assert dom.get('install') == 'УСТАНОВИТЬ' and dom.get('restore') == 'ВОССТАНОВИТЬ'
+            inter = gui_info.get('interactive') or {}
+            assert inter.get('pathFocusOk') is True, f'pathBox focus failed: {gui_info}'
+            assert inter.get('installModalOpened') is True, f'installBtn click failed to open consentModal: {gui_info}'
+            assert inter.get('installModalClosed') is True, f'cancelConsent click failed to close consentModal: {gui_info}'
+            assert inter.get('oledBlackOk') is True, f'OLED black space pixel check failed: {gui_info}'
+            assert inter.get('planetColorOk') is True, f'Planet center pixel check failed: {gui_info}'
         except Exception as e:
             print('GUI SMOKE FAILURE DETAILS:', e)
             raise

@@ -3,6 +3,7 @@ on:
   push:
     paths:
       - 'macos/**'
+      - 'assets/**'
       - 'localization/**'
       - 'tests/macos_smoke.py'
       - '.github/workflows/macos.yml'

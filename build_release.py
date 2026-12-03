@@ -80,6 +80,9 @@ def build_windows():
         'ДЛЯ ПОЛЬЗОВАТЕЛЕЙ ИЗ РОССИИ И БЕЛАРУСИ ОБЫЧНО НУЖЕН РАБОЧИЙ VPN!\n'
         'УСПЕШНЫЙ ВХОД ЗАВИСИТ ОТ GOOGLE И НЕ ГАРАНТИРОВАН!\n'
     )
+    wallpaper = ROOT / 'assets' / 'oled-planet.jpg'
+    if not wallpaper.is_file():
+        raise RuntimeError(f'Missing wallpaper image: {wallpaper}')
     for mode in ('region', 'full'):
         suffix = 'Patch-RU' if mode == 'full' else 'Patch'
         name = f'Antigravity-{suffix}-2.37.0-Windows-x64'
@@ -87,6 +90,7 @@ def build_windows():
         shutil.copy2(ROOT / 'LICENSE', stage / 'LICENSE.txt')
         copy_with_crlf(ROOT / 'installer' / 'Install.ps1', stage / 'Install.ps1', bom=True)
         copy_with_crlf(ROOT / 'installer' / 'УСТАНОВИТЬ.vbs', stage / 'УСТАНОВИТЬ.vbs', bom=False)
+        shutil.copy2(wallpaper, stage / 'oled-planet.jpg')
         write_utf8_bom_crlf(stage / 'ПРОЧИТАЙ МЕНЯ!.txt', win_readme)
         if mode == 'full':
             copy_localization(stage)
@@ -100,45 +104,6 @@ def build_windows():
         archive(stage, RELEASES / f'{name}.zip')
 
 
-def build_linux():
-    linux_readme = (
-        'ЗАКРОЙТЕ ANTIGRAVITY!\n'
-        'РАСПАКУЙТЕ АРХИВ И ЗАПУСТИТЕ УСТАНОВИТЬ.sh!\n'
-        'ПРИ НЕОБХОДИМОСТИ РАЗРЕШИТЕ ЗАПУСК ФАЙЛА В ЕГО СВОЙСТВАХ ИЛИ CHMOD +X УСТАНОВИТЬ.sh!\n'
-        'В ОКНЕ ПРОВЕРЬТЕ ПУТЬ И НАЖМИТЕ «УСТАНОВИТЬ» (ИЛИ «ВЫБРАТЬ…»)!\n'
-        'ДЛЯ ОТКАТА ЗАПУСТИТЕ УСТАНОВИТЬ.sh СНОВА И НАЖМИТЕ «ВОССТАНОВИТЬ»!\n'
-        'ДЛЯ РОССИИ И БЕЛАРУСИ ОБЫЧНО НУЖЕН VPN! ДОСТУП НЕ ГАРАНТИРОВАН!\n'
-        'НУЖЕН PYTHON 3 С TKINTER (PYTHON3-TK) И ПРАВО ЗАПИСИ В ПАПКУ ПРИЛОЖЕНИЯ!\n'
-    )
-    assets_src = ROOT / 'linux' / 'assets'
-    if not (assets_src / '1x').is_dir() or not (assets_src / '2x').is_dir():
-        raise RuntimeError('Missing linux/assets/1x or 2x. Run `python linux/glass.py` first.')
-
-    for arch in ('x64', 'arm64'):
-        for mode in ('region', 'full'):
-            suffix = 'Patch-RU' if mode == 'full' else 'Patch'
-            name = f'Antigravity-{suffix}-2.37.0-Linux-{arch}'
-            stage = reset_stage(name)
-            shutil.copy2(ROOT / 'LICENSE', stage / 'LICENSE.txt')
-            for filename in ('installer.py', 'glass.py', 'УСТАНОВИТЬ.sh'):
-                copy_with_lf(ROOT / 'linux' / filename, stage / filename)
-            shutil.copytree(assets_src, stage / 'assets', dirs_exist_ok=True, ignore=shutil.ignore_patterns('__pycache__'))
-            copy_with_lf(ROOT / 'linux' / ('mode.' + mode), stage / 'mode.txt')
-            (stage / 'ПРОЧИТАЙ МЕНЯ!.txt').write_bytes(linux_readme.encode('utf-8'))
-            exec_names = {'УСТАНОВИТЬ.sh', 'installer.py', 'glass.py'}
-            if mode == 'full':
-                copy_localization(stage)
-                runtime = stage / 'runtime'
-                runtime.mkdir(exist_ok=True)
-                node_bin = NODE_ROOT / ('node-linux-' + arch)
-                if not node_bin.is_file():
-                    raise RuntimeError(f'Missing Linux Node binary: {node_bin}')
-                shutil.copy2(node_bin, runtime / 'node')
-                shutil.copy2(ROOT / 'licenses' / 'NODE-LICENSE.txt', runtime / 'LICENSE.txt')
-                exec_names.add('runtime/node')
-            archive(stage, RELEASES / f'{name}.zip', exec_names)
-
-
 def build_macos():
     mac_readme = (
         'ЭКСПЕРИМЕНТАЛЬНЫЙ УСТАНОВЩИК ДЛЯ ANTIGRAVITY 2.37.0!\n'
@@ -149,6 +114,9 @@ def build_macos():
         'ИНТЕРАКТИВНЫЙ ВХОД С АККАУНТОМ GOOGLE НЕ ПРОВЕРЯЛСЯ; KEYCHAIN МОЖЕТ ЗАПРАШИВАТЬ ДОСТУП!\n'
         'ОТКАТ ДОСТУПЕН КНОПКОЙ «ВОССТАНОВИТЬ» В ЭТОМ ЖЕ УСТАНОВЩИКЕ!\n'
     )
+    wallpaper = ROOT / 'assets' / 'oled-planet.jpg'
+    if not wallpaper.is_file():
+        raise RuntimeError(f'Missing wallpaper image: {wallpaper}')
     for arch in ('x64', 'arm64'):
         for mode in ('region', 'full'):
             suffix = 'Patch-RU' if mode == 'full' else 'Patch'
@@ -159,6 +127,7 @@ def build_macos():
             shutil.copy2(ROOT / 'LICENSE', stage / 'LICENSE.txt')
             for filename in ('core.js', 'gui.js', 'ui.html', 'README.md'):
                 copy_with_lf(ROOT / 'macos' / filename, macos / filename)
+            shutil.copy2(wallpaper, macos / 'oled-planet.jpg')
             (macos / 'mode.txt').write_bytes((mode + '\n').encode('utf-8'))
             copy_with_lf(ROOT / 'macos' / 'УСТАНОВИТЬ.command', stage / 'УСТАНОВИТЬ.command')
             (stage / 'ПРОЧИТАЙ МЕНЯ!.txt').write_bytes(mac_readme.encode('utf-8'))
@@ -189,7 +158,6 @@ def main():
     for old_zip in RELEASES.glob('*.zip'):
         old_zip.unlink()
     build_windows()
-    build_linux()
     build_macos()
     write_sha256sums()
     print('Release files built in', RELEASES)

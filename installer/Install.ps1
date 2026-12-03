@@ -15,7 +15,9 @@ Add-Type -AssemblyName WindowsBase
 Add-Type -ReferencedAssemblies System.Drawing, PresentationCore, WindowsBase -TypeDefinition @'
 using System;
 using System.Drawing;
+using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
+using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Media;
@@ -46,20 +48,29 @@ public static class LiquidGlassRenderer {
         return t * t * (3.0 - 2.0 * t);
     }
 
-    private static double SdRoundedBox(double px, double py, double cx, double cy, double hw, double hh, double r) {
-        double qx = Math.Abs(px - cx) - hw + r;
-        double qy = Math.Abs(py - cy) - hh + r;
-        double mx = qx > 0.0 ? qx : 0.0;
-        double my = qy > 0.0 ? qy : 0.0;
-        double inner = qx > qy ? qx : qy;
-        if (inner > 0.0) inner = 0.0;
-        return Math.Sqrt(mx * mx + my * my) + inner - r;
+    // Continuous-curvature squircle-blended rounded box SDF (Apple iOS 26/27 corner geometry)
+    private static double SdSquircleBox(double px, double py, double cx, double cy, double hw, double hh, double r) {
+        double ax = Math.Abs(px - cx);
+        double ay = Math.Abs(py - cy);
+        double ix = hw - r;
+        double iy = hh - r;
+        double qx = ax - ix;
+        double qy = ay - iy;
+        if (qx > 0.0 && qy > 0.0) {
+            double circ = Math.Sqrt(qx * qx + qy * qy) - r;
+            double sx = Math.Pow(qx / r, 3.6);
+            double sy = Math.Pow(qy / r, 3.6);
+            double sq = Math.Pow(sx + sy, 1.0 / 3.6) * r - r;
+            return circ * 0.55 + sq * 0.45;
+        }
+        double edge = qx > qy ? qx : qy;
+        return edge - r;
     }
 
-    private static void RoundedBoxNormal(double px, double py, double cx, double cy, double hw, double hh, double r, out double nx, out double ny) {
-        const double eps = 0.75;
-        double dx = SdRoundedBox(px + eps, py, cx, cy, hw, hh, r) - SdRoundedBox(px - eps, py, cx, cy, hw, hh, r);
-        double dy = SdRoundedBox(px, py + eps, cx, cy, hw, hh, r) - SdRoundedBox(px, py - eps, cx, cy, hw, hh, r);
+    private static void SquircleNormal(double px, double py, double cx, double cy, double hw, double hh, double r, out double nx, out double ny) {
+        const double eps = 0.70;
+        double dx = SdSquircleBox(px + eps, py, cx, cy, hw, hh, r) - SdSquircleBox(px - eps, py, cx, cy, hw, hh, r);
+        double dy = SdSquircleBox(px, py + eps, cx, cy, hw, hh, r) - SdSquircleBox(px, py - eps, cx, cy, hw, hh, r);
         double len = Math.Sqrt(dx * dx + dy * dy);
         if (len < 1e-6) { nx = 0.0; ny = -1.0; return; }
         nx = dx / len;
@@ -135,136 +146,166 @@ public static class LiquidGlassRenderer {
         b = buf[i00 + 2] * w00 + buf[i10 + 2] * w10 + buf[i01 + 2] * w01 + buf[i11 + 2] * w11;
     }
 
-    public static float[] BuildWallpaper(int w, int h) {
-        float[] bg = new float[w * h * 3];
+    public static float[] BuildWallpaper(int w, int h, string kitRoot) {
+        string[] candidates = new string[] {
+            Path.Combine(kitRoot, "oled-planet.jpg"),
+            Path.Combine(kitRoot, "..\\assets\\oled-planet.jpg")
+        };
+        foreach (string p in candidates) {
+            if (!File.Exists(p)) continue;
+            try {
+                using (var src = new Bitmap(p))
+                using (var dst = new Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format24bppRgb)) {
+                    using (var g = Graphics.FromImage(dst)) {
+                        g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                        g.PixelOffsetMode = PixelOffsetMode.HighQuality;
+                        g.SmoothingMode = SmoothingMode.HighQuality;
+                        double scale = Math.Max((double)w / src.Width, (double)h / src.Height);
+                        float dw = (float)(src.Width * scale);
+                        float dh = (float)(src.Height * scale);
+                        float dx = (w - dw) * 0.5f;
+                        float dy = (h - dh) * 0.5f;
+                        g.Clear(System.Drawing.Color.Black);
+                        g.DrawImage(src, dx, dy, dw, dh);
+                    }
+                    var rect = new Rectangle(0, 0, w, h);
+                    BitmapData bd = dst.LockBits(rect, ImageLockMode.ReadOnly, System.Drawing.Imaging.PixelFormat.Format24bppRgb);
+                    try {
+                        int stride = bd.Stride;
+                        byte[] raw = new byte[stride * h];
+                        Marshal.Copy(bd.Scan0, raw, 0, raw.Length);
+                        float[] bg = new float[w * h * 3];
+                        for (int y = 0; y < h; y++) {
+                            int rOff = y * stride;
+                            int dOff = y * w * 3;
+                            for (int x = 0; x < w; x++) {
+                                byte b = raw[rOff + x * 3];
+                                byte gr = raw[rOff + x * 3 + 1];
+                                byte r = raw[rOff + x * 3 + 2];
+                                // Pure OLED black crush for near-black pixels
+                                if (r <= 4 && gr <= 4 && b <= 5) { r = 0; gr = 0; b = 0; }
+                                bg[dOff + x * 3] = r;
+                                bg[dOff + x * 3 + 1] = gr;
+                                bg[dOff + x * 3 + 2] = b;
+                            }
+                        }
+                        return bg;
+                    } finally {
+                        dst.UnlockBits(bd);
+                    }
+                }
+            } catch {}
+        }
+
+        // Fallback procedural OLED #000000 + classic blue Earth horizon limb
+        float[] fb = new float[w * h * 3];
         for (int y = 0; y < h; y++) {
             double v = (double)y / h;
             for (int x = 0; x < w; x++) {
                 double u = (double)x / w;
-                // Deep iOS 27 obsidian-indigo backdrop so Liquid Glass rims & chromatic aberration pop
-                double vig = 1.0 - 0.35 * ((u - 0.5) * (u - 0.5) * 1.6 + (v - 0.5) * (v - 0.5) * 1.6);
-                double r = (8.0 + 6.0 * u) * vig;
-                double g = (11.0 + 10.0 * (1.0 - v)) * vig;
-                double b = (24.0 + 18.0 * (1.0 - v) + 8.0 * u) * vig;
-
-                // Luminous liquid shapes passing right across glass card & pill edges for visible refraction
-                double d1 = (u - 0.20) * (u - 0.20) * 1.3 + (v - 0.22) * (v - 0.22) * 1.6;
-                double o1 = Math.Exp(-d1 * 9.0);
-                r += 14.0 * o1; g += 128.0 * o1; b += 235.0 * o1;
-
-                double d2 = (u - 0.78) * (u - 0.78) * 1.2 + (v - 0.24) * (v - 0.24) * 1.5;
-                double o2 = Math.Exp(-d2 * 8.0);
-                r += 92.0 * o2; g += 68.0 * o2; b += 232.0 * o2;
-
-                double d3 = (u - 0.80) * (u - 0.80) * 1.2 + (v - 0.76) * (v - 0.76) * 1.5;
-                double o3 = Math.Exp(-d3 * 8.5);
-                r += 210.0 * o3; g += 54.0 * o3; b += 178.0 * o3;
-
-                double d4 = (u - 0.22) * (u - 0.22) * 1.3 + (v - 0.78) * (v - 0.78) * 1.6;
-                double o4 = Math.Exp(-d4 * 8.5);
-                r += 14.0 * o4; g += 188.0 * o4; b += 196.0 * o4;
-
-                // Crisp high-contrast caustic wave ribbons behind buttons & card border
-                double wave = v - (0.53 + 0.16 * Math.Sin(u * 5.2 - 0.8));
-                double rib = Math.Exp(-wave * wave * 115.0);
-                r += 34.0 * rib; g += 135.0 * rib; b += 220.0 * rib;
-
-                double wave2 = v - (0.37 - 0.14 * Math.Cos(u * 4.4 + 0.4));
-                double rib2 = Math.Exp(-wave2 * wave2 * 135.0);
-                r += 150.0 * rib2; g += 72.0 * rib2; b += 225.0 * rib2;
-
+                double dx = u - 0.92;
+                double dy = v - 0.98;
+                double rad = Math.Sqrt(dx * dx + dy * dy);
+                double r = 0.0, g = 0.0, b = 0.0;
+                if (rad < 0.78) {
+                    double t = (0.78 - rad) / 0.78;
+                    r = 8.0 + 48.0 * t;
+                    g = 52.0 + 130.0 * t;
+                    b = 148.0 + 107.0 * t;
+                }
+                double atmo = Math.Exp(-Math.Abs(rad - 0.78) * 32.0);
+                r += 24.0 * atmo; g += 195.0 * atmo; b += 255.0 * atmo;
                 int idx = (y * w + x) * 3;
-                bg[idx] = (float)(r > 238.0 ? 238.0 : r);
-                bg[idx + 1] = (float)(g > 238.0 ? 238.0 : g);
-                bg[idx + 2] = (float)(b > 248.0 ? 248.0 : b);
+                fb[idx] = (float)(r > 255.0 ? 255.0 : r);
+                fb[idx + 1] = (float)(g > 255.0 ? 255.0 : g);
+                fb[idx + 2] = (float)(b > 255.0 ? 255.0 : b);
             }
         }
-        return bg;
+        return fb;
     }
 
-    public static float[] BlurWallpaper(float[] bg, int w, int h, int radius) {
+    public static float[] MicroBlurWallpaper(float[] bg, int w, int h, int radius) {
         float[] a = (float[])bg.Clone();
         float[] b = new float[bg.Length];
-        for (int pass = 0; pass < 3; pass++) {
+        for (int pass = 0; pass < 2; pass++) {
             BoxBlurH(a, b, w, h, radius);
             BoxBlurV(b, a, w, h, radius);
         }
         return a;
     }
 
-    private static void RenderGlassPixel(float[] rawBg, float[] blurBg, int pw, int ph, double x, double y,
+    // Crystal-clear iOS 26/27 Liquid Glass shader: ZERO dark mud, sharp Snell meniscus refraction, true RGB dispersion, razor-sharp 1px Fresnel rim
+    private static void RenderGlassPixel(float[] rawBg, float[] microBg, int pw, int ph, double x, double y,
         double d, double nx, double ny, double vy, double scale,
         double bevel, double refract, double chroma,
         double tintR, double tintG, double tintB, double tintAlpha,
         double specBoost, out double rOut, out double gOut, out double bOut) {
 
         double edge = Clamp01(1.0 + d / bevel);
-        double slope = Math.Pow(edge, 2.05);
+        double slope = Math.Pow(edge, 2.25);
         double disp = refract * slope;
-        double ch = chroma * Math.Pow(edge, 1.45);
+        double chEdge = edge > 0.30 ? Math.Pow((edge - 0.30) / 0.70, 1.45) : 0.0;
+        double ch = chroma * chEdge;
 
         double sx = x - nx * disp;
         double sy = y - ny * disp;
-        double rr, gg, bb, dummy1, dummy2;
-        SampleRgb(blurBg, pw, ph, sx - nx * ch, sy - ny * ch, out rr, out dummy1, out dummy2);
-        SampleRgb(blurBg, pw, ph, sx, sy, out dummy1, out gg, out dummy2);
-        SampleRgb(blurBg, pw, ph, sx + nx * ch, sy + ny * ch, out dummy1, out dummy2, out bb);
+        double dummy1, dummy2;
 
-        if (slope > 0.04) {
-            double rRaw, gRaw, bRaw;
-            SampleRgb(rawBg, pw, ph, sx - nx * ch * 1.4, sy - ny * ch * 1.4, out rRaw, out dummy1, out dummy2);
-            SampleRgb(rawBg, pw, ph, sx, sy, out dummy1, out gRaw, out dummy2);
-            SampleRgb(rawBg, pw, ph, sx + nx * ch * 1.4, sy + ny * ch * 1.4, out dummy1, out dummy2, out bRaw);
-            double crisp = 0.72 * slope;
-            rr = rr * (1.0 - crisp) + rRaw * crisp;
-            gg = gg * (1.0 - crisp) + gRaw * crisp;
-            bb = bb * (1.0 - crisp) + bRaw * crisp;
-        }
+        // Sharp unblurred background in edge meniscus; crisp micro-clarity interior
+        double rRaw, gRaw, bRaw;
+        SampleRgb(rawBg, pw, ph, sx - nx * ch, sy - ny * ch, out rRaw, out dummy1, out dummy2);
+        SampleRgb(rawBg, pw, ph, sx, sy, out dummy1, out gRaw, out dummy2);
+        SampleRgb(rawBg, pw, ph, sx + nx * ch, sy + ny * ch, out dummy1, out dummy2, out bRaw);
 
+        double rMicro, gMicro, bMicro;
+        SampleRgb(microBg, pw, ph, sx - nx * ch * 0.5, sy - ny * ch * 0.5, out rMicro, out dummy1, out dummy2);
+        SampleRgb(microBg, pw, ph, sx, sy, out dummy1, out gMicro, out dummy2);
+        SampleRgb(microBg, pw, ph, sx + nx * ch * 0.5, sy + ny * ch * 0.5, out dummy1, out dummy2, out bMicro);
+
+        double crispWeight = 0.72 + 0.28 * slope;
+        double rr = rMicro * (1.0 - crispWeight) + rRaw * crispWeight;
+        double gg = gMicro * (1.0 - crispWeight) + gRaw * crispWeight;
+        double bb = bMicro * (1.0 - crispWeight) + bRaw * crispWeight;
+
+        // Clean optical saturation boost without muting or darkening colors
         double lum = 0.2126 * rr + 0.7152 * gg + 0.0722 * bb;
-        double sat = 1.48;
+        double sat = 1.16;
         rr = lum + (rr - lum) * sat;
         gg = lum + (gg - lum) * sat;
         bb = lum + (bb - lum) * sat;
 
+        // Pure clear optical tint (air-glass Fresnel reflection or Apple sapphire glass tint)
         double gr = rr * (1.0 - tintAlpha) + tintR * tintAlpha;
         double gg2 = gg * (1.0 - tintAlpha) + tintG * tintAlpha;
         double gb = bb * (1.0 - tintAlpha) + tintB * tintAlpha;
 
-        // Subtle curved dome specular reflection on upper glass meniscus
-        double dome = Math.Pow(1.0 - vy, 2.5) * (0.09 + 0.06 * specBoost);
-        gr += 230.0 * dome; gg2 += 240.0 * dome; gb += 255.0 * dome;
+        // Ultra-subtle top meniscus reflection (no milky haze across body)
+        double dome = Math.Exp(-vy * 6.5) * (0.045 + 0.045 * specBoost);
+        gr += (255.0 - gr) * dome;
+        gg2 += (255.0 - gg2) * dome;
+        gb += (255.0 - gb) * dome;
 
-        // Sharp iOS 27 135-deg specular rim + opposite bounce glint + dark inner thickness bevel
-        double dirSpec = Clamp01((-nx - ny) * 0.707);
-        double bounceSpec = Clamp01((nx + ny) * 0.707);
-        double rimLine = SmoothStep(-2.1 * scale, -0.25 * scale, d);
-        double innerDark = SmoothStep(-5.0 * scale, -2.0 * scale, d) * (1.0 - rimLine);
-
-        gr *= (1.0 - 0.24 * innerDark);
-        gg2 *= (1.0 - 0.24 * innerDark);
-        gb *= (1.0 - 0.24 * innerDark);
-
-        double rimWeight = rimLine * (0.16 + (0.76 + 0.14 * specBoost) * Math.Pow(dirSpec, 1.35) + 0.38 * Math.Pow(bounceSpec, 1.65));
+        // Razor-sharp 1px iOS 26/27 Fresnel specular rim (135° primary catchlight + 315° internal bounce)
+        double dirSpec = Clamp01((-nx - ny) * 0.70710678);
+        double bounceSpec = Clamp01((nx + ny) * 0.70710678);
+        double rimLine = SmoothStep(-1.45 * scale, -0.15 * scale, d);
+        double rimWeight = rimLine * (0.16 + (0.80 + 0.12 * specBoost) * Math.Pow(dirSpec, 1.45) + 0.48 * Math.Pow(bounceSpec, 1.75));
         if (rimWeight > 0.94) rimWeight = 0.94;
-        double specR = 250.0 + 5.0 * nx;
-        double specG = 252.0;
-        double specB = 255.0 - 10.0 * ny;
-        gr = gr * (1.0 - rimWeight) + specR * rimWeight;
-        gg2 = gg2 * (1.0 - rimWeight) + specG * rimWeight;
-        gb = gb * (1.0 - rimWeight) + specB * rimWeight;
 
-        // Optical chromatic aberration prismatic edge glow along glass rim
-        double prism = SmoothStep(-9.0 * scale, -1.4 * scale, d) * (1.0 - SmoothStep(-1.3 * scale, 0.2 * scale, d));
-        gr += prism * (Math.Max(0.0, nx) * 34.0 + Math.Max(0.0, ny) * 16.0);
-        gb += prism * (Math.Max(0.0, -nx) * 38.0 + Math.Max(0.0, -ny) * 20.0);
-        gg2 += prism * (Math.Abs(nx) * 8.0);
+        gr = gr * (1.0 - rimWeight) + 255.0 * rimWeight;
+        gg2 = gg2 * (1.0 - rimWeight) + 255.0 * rimWeight;
+        gb = gb * (1.0 - rimWeight) + 255.0 * rimWeight;
+
+        // Crisp subtle refractive dispersion glint strictly on the 1.8px outer edge
+        double prismLine = SmoothStep(-2.6 * scale, -0.8 * scale, d) * (1.0 - SmoothStep(-0.7 * scale, 0.2 * scale, d));
+        gr += prismLine * (Math.Max(0.0, -nx) * 26.0 + Math.Max(0.0, -ny) * 14.0);
+        gb += prismLine * (Math.Max(0.0, nx) * 28.0 + Math.Max(0.0, ny) * 16.0);
 
         rOut = gr; gOut = gg2; bOut = gb;
     }
 
     public static BitmapSource RenderScene(int width, int height, double scale,
-        float[] rawBg, float[] blurBg,
+        float[] rawBg, float[] microBg,
         double winX, double winY, double winW, double winH, double winR,
         double cardX, double cardY, double cardW, double cardH, double cardR,
         double pathX, double pathY, double pathW, double pathH, double pathR,
@@ -286,20 +327,20 @@ public static class LiquidGlassRenderer {
         double sCx = (statusX + statusW * 0.5) * scale, sCy = (statusY + statusH * 0.5) * scale;
         double sHw = statusW * 0.5 * scale, sHh = statusH * 0.5 * scale, sRad = statusR * scale;
 
-        double bevel = 18.0 * scale;
-        double refract = 16.0 * scale;
-        double chroma = 6.5 * scale;
+        double bevel = 15.0 * scale;
+        double refract = 20.0 * scale;
+        double chroma = 4.6 * scale;
 
         for (int y = 0; y < ph; y++) {
             for (int x = 0; x < pw; x++) {
-                double dw = SdRoundedBox(x, y, wCx, wCy, wHw, wHh, wRad);
+                double dw = SdSquircleBox(x, y, wCx, wCy, wHw, wHh, wRad);
                 int pIdx = (y * pw + x) * 4;
-                if (dw > 18.0 * scale) {
+                if (dw > 16.0 * scale) {
                     outBytes[pIdx] = 0; outBytes[pIdx + 1] = 0; outBytes[pIdx + 2] = 0; outBytes[pIdx + 3] = 0;
                     continue;
                 }
                 if (dw > 0.5) {
-                    double sh = Math.Exp(-dw / (5.8 * scale)) * 0.52;
+                    double sh = Math.Exp(-dw / (5.2 * scale)) * 0.55;
                     outBytes[pIdx] = 0; outBytes[pIdx + 1] = 0; outBytes[pIdx + 2] = 0;
                     outBytes[pIdx + 3] = (byte)Math.Round(Clamp01(sh) * 255.0);
                     continue;
@@ -311,57 +352,53 @@ public static class LiquidGlassRenderer {
                 double g = rawBg[bIdx + 1];
                 double b = rawBg[bIdx + 2];
 
-                // Crisp outer glass bezel around window border
-                double winRim = SmoothStep(-1.5 * scale, 0.0, dw) * (1.0 - SmoothStep(-0.3 * scale, 0.5, dw));
+                // Knife-sharp outer window glass bezel
+                double winRim = SmoothStep(-1.3 * scale, 0.0, dw) * (1.0 - SmoothStep(-0.2 * scale, 0.5, dw));
                 if (winRim > 0.0) {
                     double nx, ny;
-                    RoundedBoxNormal(x, y, wCx, wCy, wHw, wHh, wRad, out nx, out ny);
-                    double spec = Math.Pow(Clamp01((-nx - ny) * 0.707 * 0.5 + 0.5), 1.8);
-                    double rimAlpha = (0.16 + 0.36 * spec) * winRim;
-                    r = r * (1.0 - rimAlpha) + 240.0 * rimAlpha;
-                    g = g * (1.0 - rimAlpha) + 246.0 * rimAlpha;
+                    SquircleNormal(x, y, wCx, wCy, wHw, wHh, wRad, out nx, out ny);
+                    double spec = Math.Pow(Clamp01((-nx - ny) * 0.707 * 0.5 + 0.5), 1.6);
+                    double rimAlpha = (0.14 + 0.34 * spec) * winRim;
+                    r = r * (1.0 - rimAlpha) + 255.0 * rimAlpha;
+                    g = g * (1.0 - rimAlpha) + 255.0 * rimAlpha;
                     b = b * (1.0 - rimAlpha) + 255.0 * rimAlpha;
                 }
 
-                // Main Liquid Glass Card
-                double dc = SdRoundedBox(x, y, cCx, cCy, cHw, cHh, cRad);
-                if (dc < 14.0 * scale) {
-                    double cardShadow = dc > 0.0 ? Math.Exp(-dc / (5.0 * scale)) * 0.46 : 0.0;
+                // Main Crystal-Clear iOS 26/27 Liquid Glass Card (no dark mud!)
+                double dc = SdSquircleBox(x, y, cCx, cCy, cHw, cHh, cRad);
+                if (dc > 0.0 && dc < 11.0 * scale) {
+                    double cardShadow = Math.Exp(-dc / (4.2 * scale)) * 0.35;
                     r *= (1.0 - cardShadow); g *= (1.0 - cardShadow); b *= (1.0 - cardShadow);
                 }
                 if (dc < 0.6) {
                     double cardMask = Clamp01(0.5 - dc);
                     double nx, ny;
-                    RoundedBoxNormal(x, y, cCx, cCy, cHw, cHh, cRad, out nx, out ny);
+                    SquircleNormal(x, y, cCx, cCy, cHw, cHh, cRad, out nx, out ny);
                     double vy = Clamp01((y - (cCy - cHh)) / (2.0 * cHh));
                     double gr, gg2, gb;
-                    RenderGlassPixel(rawBg, blurBg, pw, ph, x, y, dc, nx, ny, vy, scale,
-                        bevel, refract, chroma, 14.0, 18.0, 32.0, 0.54 + 0.10 * vy, 0.0,
+                    RenderGlassPixel(rawBg, microBg, pw, ph, x, y, dc, nx, ny, vy, scale,
+                        bevel, refract, chroma, 240.0, 248.0, 255.0, 0.035, 0.0,
                         out gr, out gg2, out gb);
                     r = r * (1.0 - cardMask) + gr * cardMask;
                     g = g * (1.0 - cardMask) + gg2 * cardMask;
                     b = b * (1.0 - cardMask) + gb * cardMask;
                 }
 
-                // Inner recessed dark Liquid Glass capsules (path bar & status bar)
-                double dp = SdRoundedBox(x, y, pCx, pCy, pHw, pHh, pRad);
-                double ds = SdRoundedBox(x, y, sCx, sCy, sHw, sHh, sRad);
+                // Crystal-clear thin-walled Glass Capsules (path bar & status bar, NO opaque dark fill!)
+                double dp = SdSquircleBox(x, y, pCx, pCy, pHw, pHh, pRad);
+                double ds = SdSquircleBox(x, y, sCx, sCy, sHw, sHh, sRad);
                 double dIn = dp < ds ? dp : ds;
                 double iCx = dp < ds ? pCx : sCx, iCy = dp < ds ? pCy : sCy;
                 double iHw = dp < ds ? pHw : sHw, iHh = dp < ds ? pHh : sHh, iRad = dp < ds ? pRad : sRad;
                 if (dIn < 0.6) {
                     double m = Clamp01(0.5 - dIn);
                     double nx, ny;
-                    RoundedBoxNormal(x, y, iCx, iCy, iHw, iHh, iRad, out nx, out ny);
-                    double ir = r * 0.64 + 8.0 * 0.36;
-                    double ig = g * 0.64 + 12.0 * 0.36;
-                    double ib = b * 0.64 + 24.0 * 0.36;
-                    double rim = SmoothStep(-1.5 * scale, -0.1 * scale, dIn);
-                    double spec = Clamp01((-nx - ny) * 0.707 * 0.5 + 0.5);
-                    double ra = rim * (0.12 + 0.28 * Math.Pow(spec, 1.5));
-                    ir = ir * (1.0 - ra) + 235.0 * ra;
-                    ig = ig * (1.0 - ra) + 245.0 * ra;
-                    ib = ib * (1.0 - ra) + 255.0 * ra;
+                    SquircleNormal(x, y, iCx, iCy, iHw, iHh, iRad, out nx, out ny);
+                    double vyIn = Clamp01((y - (iCy - iHh)) / (2.0 * iHh));
+                    double ir, ig, ib;
+                    RenderGlassPixel(rawBg, microBg, pw, ph, x, y, dIn, nx, ny, vyIn, scale,
+                        10.0 * scale, 12.0 * scale, 3.0 * scale, 242.0, 248.0, 255.0, 0.045, 0.15,
+                        out ir, out ig, out ib);
                     r = r * (1.0 - m) + ir * m;
                     g = g * (1.0 - m) + ig * m;
                     b = b * (1.0 - m) + ib * m;
@@ -382,9 +419,9 @@ public static class LiquidGlassRenderer {
         return bmp;
     }
 
-    public static BitmapSource RenderGlassPillAt(float[] rawBg, float[] blurBg, int sceneW, int sceneH,
+    public static BitmapSource RenderGlassPillAt(float[] rawBg, float[] microBg, int sceneW, int sceneH,
         double sceneX, double sceneY, int width, int height, double scale, int variant) {
-        // variant: 0=primary normal, 1=primary hover, 2=secondary normal, 3=secondary hover, 4=mini normal, 5=mini hover
+        // variant: 0=pri norm, 1=pri hov, 2=pri press, 3=sec norm, 4=sec hov, 5=sec press, 6=mini norm, 7=mini hov, 8=mini press
         int pw = (int)Math.Round(width * scale);
         int ph = (int)Math.Round(height * scale);
         int sw = (int)Math.Round(sceneW * scale);
@@ -396,41 +433,41 @@ public static class LiquidGlassRenderer {
         double cx = pw * 0.5, cy = ph * 0.5;
         double pad = 2.0 * scale;
         double hw = cx - pad, hh = cy - pad, rad = hh;
-        bool primary = (variant == 0 || variant == 1);
-        bool hover = (variant == 1 || variant == 3 || variant == 5);
-        double bevel = Math.Min(13.0 * scale, hh * 0.55);
+        bool primary = (variant <= 2);
+        int state = variant % 3; // 0=normal, 1=hover, 2=pressed
+        double bevel = Math.Min(13.0 * scale, hh * 0.58);
+
+        double tR = primary ? 10.0 : 244.0;
+        double tG = primary ? 132.0 : 249.0;
+        double tB = 255.0;
+        double tA = primary
+            ? (state == 1 ? 0.42 : (state == 2 ? 0.24 : 0.30))
+            : (state == 1 ? 0.14 : (state == 2 ? 0.02 : 0.055));
+        double boost = state == 1 ? 0.90 : (state == 2 ? -0.10 : 0.30);
 
         for (int y = 0; y < ph; y++) {
             for (int x = 0; x < pw; x++) {
-                double d = SdRoundedBox(x, y, cx, cy, hw, hh, rad);
+                double d = SdSquircleBox(x, y, cx, cy, hw, hh, rad);
                 int idx = (y * pw + x) * 4;
                 if (d > 2.5 * scale) {
                     buf[idx] = 0; buf[idx + 1] = 0; buf[idx + 2] = 0; buf[idx + 3] = 0;
                     continue;
                 }
                 if (d > 0.5) {
-                    double shVal = Math.Exp(-d / (1.8 * scale)) * (primary ? 0.36 : 0.28);
+                    double shVal = Math.Exp(-d / (1.8 * scale)) * (primary ? 0.30 : 0.22);
                     buf[idx] = 0; buf[idx + 1] = 0; buf[idx + 2] = 0;
                     buf[idx + 3] = (byte)Math.Round(shVal * 255.0);
                     continue;
                 }
                 double mask = Clamp01(0.5 - d);
                 double nx, ny;
-                RoundedBoxNormal(x, y, cx, cy, hw, hh, rad, out nx, out ny);
+                SquircleNormal(x, y, cx, cy, hw, hh, rad, out nx, out ny);
                 double vy = Clamp01(y / (double)ph);
 
                 double gr, gg2, gb;
-                if (primary) {
-                    RenderGlassPixel(rawBg, blurBg, sw, sh, offX + x, offY + y, d, nx, ny, vy, scale,
-                        bevel, 11.0 * scale, 5.5 * scale,
-                        hover ? 36.0 : 18.0, hover ? 148.0 : 122.0, 252.0, hover ? 0.60 : 0.52,
-                        hover ? 1.0 : 0.45, out gr, out gg2, out gb);
-                } else {
-                    RenderGlassPixel(rawBg, blurBg, sw, sh, offX + x, offY + y, d, nx, ny, vy, scale,
-                        bevel, 10.0 * scale, 4.8 * scale,
-                        hover ? 48.0 : 24.0, hover ? 56.0 : 30.0, hover ? 82.0 : 50.0, hover ? 0.46 : 0.42,
-                        hover ? 0.75 : 0.25, out gr, out gg2, out gb);
-                }
+                RenderGlassPixel(rawBg, microBg, sw, sh, offX + x, offY + y, d, nx, ny, vy, scale,
+                    bevel, (primary ? 13.0 : 12.0) * scale, 4.5 * scale,
+                    tR, tG, tB, tA, boost, out gr, out gg2, out gb);
 
                 int ri = (int)Math.Round(gr); if (ri < 0) ri = 0; if (ri > 255) ri = 255;
                 int gi = (int)Math.Round(gg2); if (gi < 0) gi = 0; if (gi > 255) gi = 255;
@@ -506,7 +543,12 @@ function Test-AppTarget([string]$TargetApp) {
         throw "Этот выпуск предназначен для Antigravity $($script:ExpectedVersion). Найдена версия $v."
     }
     $resolvedRoot = ([IO.Path]::GetFullPath($TargetApp).TrimEnd('\') + '\').ToLowerInvariant()
-    $procs = Get-CimInstance Win32_Process -Filter "Name='Antigravity.exe' OR Name='language_server.exe'" -ErrorAction SilentlyContinue
+    $procs = $null
+    if (Get-Command Get-CimInstance -ErrorAction SilentlyContinue) {
+        $procs = Get-CimInstance Win32_Process -Filter "Name='Antigravity.exe' OR Name='language_server.exe'" -ErrorAction SilentlyContinue
+    } else {
+        $procs = Get-WmiObject Win32_Process -Filter "Name='Antigravity.exe' OR Name='language_server.exe'" -ErrorAction SilentlyContinue
+    }
     if ($procs) {
         foreach ($p in $procs) {
             if ($p.ExecutablePath -and $p.ExecutablePath.ToLowerInvariant().StartsWith($resolvedRoot)) {
@@ -745,7 +787,7 @@ if ($Action -ne 'gui') {
 
 if ($NoGui) { return }
 
-# Build iOS 27 Liquid Glass WPF Window
+# Build iOS 26/27 Liquid Glass WPF Window
 $dpiScale = 1.25
 try {
     $g = [System.Drawing.Graphics]::FromHwnd([IntPtr]::Zero)
@@ -757,24 +799,28 @@ $renderScale = [Math]::Max(1.5, $dpiScale)
 $W = 660; $H = 476
 $pw = [int][Math]::Round($W * $renderScale)
 $ph = [int][Math]::Round($H * $renderScale)
-$rawBg = [LiquidGlassRenderer]::BuildWallpaper($pw, $ph)
-$blurBg = [LiquidGlassRenderer]::BlurWallpaper($rawBg, $pw, $ph, [Math]::Max(6, [int][Math]::Round(16 * $renderScale)))
+$rawBg = [LiquidGlassRenderer]::BuildWallpaper($pw, $ph, $PSScriptRoot)
+$microBg = [LiquidGlassRenderer]::MicroBlurWallpaper($rawBg, $pw, $ph, [Math]::Max(2, [int][Math]::Round(2.0 * $renderScale)))
 
-$sceneBmp = [LiquidGlassRenderer]::RenderScene($W, $H, $renderScale, $rawBg, $blurBg,
+$sceneBmp = [LiquidGlassRenderer]::RenderScene($W, $H, $renderScale, $rawBg, $microBg,
     18, 18, 624, 440, 34,
     36, 36, 588, 404, 30,
     58, 134, 544, 58, 18,
     58, 290, 544, 68, 18)
 
-# Render each glass pill refracting the EXACT backdrop coordinates beneath it!
-$btnPriNorm   = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $blurBg, $W, $H, 58, 218, 264, 52, $renderScale, 0)
-$btnPriHov    = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $blurBg, $W, $H, 58, 218, 264, 52, $renderScale, 1)
-$btnSecNorm   = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $blurBg, $W, $H, 338, 218, 264, 52, $renderScale, 2)
-$btnSecHov    = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $blurBg, $W, $H, 338, 218, 264, 52, $renderScale, 3)
-$btnMiniNorm  = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $blurBg, $W, $H, 485, 145, 106, 36, $renderScale, 4)
-$btnMiniHov   = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $blurBg, $W, $H, 485, 145, 106, 36, $renderScale, 5)
-$btnCloseNorm = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $blurBg, $W, $H, 570, 58, 32, 32, $renderScale, 4)
-$btnCloseHov  = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $blurBg, $W, $H, 570, 58, 32, 32, $renderScale, 5)
+# Render each crystal-clear glass pill refracting the EXACT OLED planet pixels beneath it
+$btnPriNorm   = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 58, 218, 264, 52, $renderScale, 0)
+$btnPriHov    = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 58, 218, 264, 52, $renderScale, 1)
+$btnPriPress  = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 58, 218, 264, 52, $renderScale, 2)
+$btnSecNorm   = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 338, 218, 264, 52, $renderScale, 3)
+$btnSecHov    = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 338, 218, 264, 52, $renderScale, 4)
+$btnSecPress  = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 338, 218, 264, 52, $renderScale, 5)
+$btnMiniNorm  = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 485, 145, 106, 36, $renderScale, 6)
+$btnMiniHov   = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 485, 145, 106, 36, $renderScale, 7)
+$btnMiniPress = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 485, 145, 106, 36, $renderScale, 8)
+$btnCloseNorm = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 570, 58, 32, 32, $renderScale, 6)
+$btnCloseHov  = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 570, 58, 32, 32, $renderScale, 7)
+$btnClosePress = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 570, 58, 32, 32, $renderScale, 8)
 
 $modeBadgeText = if ($WithRussian) { 'Патч + Русификатор' } else { 'Только патч региона' }
 $subHintText = if ($WithRussian) { 'Windows x64 · Откройте папку или нажмите «УСТАНОВИТЬ»' } else { 'Windows x64 · Патч language_server без перевода' }
@@ -790,10 +836,32 @@ $subHintText = if ($WithRussian) { 'Windows x64 · Откройте папку �
         Background="Transparent"
         ResizeMode="NoResize"
         FontFamily="Segoe UI">
-    <Grid Width="$W" Height="$H" UseLayoutRounding="True" SnapsToDevicePixels="True">
+    <Window.Resources>
+        <DropShadowEffect x:Key="CrispTextShadow" Color="#000000" BlurRadius="7" ShadowDepth="1.5" Direction="270" Opacity="1"/>
+        <ControlTemplate x:Key="GlassButtonTemplate" TargetType="Button">
+            <Grid x:Name="BtnRoot" Background="Transparent">
+                <Image x:Name="ImgNorm" Stretch="Fill" Source="{Binding Tag.Normal, RelativeSource={RelativeSource TemplatedParent}}"/>
+                <Image x:Name="ImgHov" Stretch="Fill" Opacity="0" IsHitTestVisible="False" Source="{Binding Tag.Hover, RelativeSource={RelativeSource TemplatedParent}}"/>
+                <Image x:Name="ImgPress" Stretch="Fill" Opacity="0" IsHitTestVisible="False" Source="{Binding Tag.Pressed, RelativeSource={RelativeSource TemplatedParent}}"/>
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+            </Grid>
+            <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter TargetName="ImgHov" Property="Opacity" Value="1"/>
+                </Trigger>
+                <Trigger Property="IsPressed" Value="True">
+                    <Setter TargetName="ImgPress" Property="Opacity" Value="1"/>
+                    <Setter TargetName="BtnRoot" Property="Margin" Value="0,1,0,-1"/>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                    <Setter TargetName="BtnRoot" Property="Opacity" Value="0.55"/>
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+    </Window.Resources>
+    <Grid x:Name="DragSurface" Width="$W" Height="$H" Background="Transparent" UseLayoutRounding="True" SnapsToDevicePixels="True">
         <Image x:Name="SceneImg" Stretch="Fill" RenderOptions.BitmapScalingMode="HighQuality"/>
-        <!-- Draggable header + window controls -->
-        <Border x:Name="DragSurface" Background="Transparent" Margin="36,36,36,36" CornerRadius="30">
+        <Border Margin="36,36,36,36" CornerRadius="30" Background="Transparent">
             <Grid Margin="22,22,22,20">
                 <!-- Header Row -->
                 <Grid VerticalAlignment="Top" Height="54">
@@ -803,32 +871,36 @@ $subHintText = if ($WithRussian) { 'Windows x64 · Откройте папку �
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <Border Grid.Column="0" Width="44" Height="44" CornerRadius="14" Margin="0,2,14,0"
-                            BorderThickness="1" BorderBrush="#66FFFFFF">
+                            BorderThickness="1" BorderBrush="#99FFFFFF">
                         <Border.Background>
                             <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                <GradientStop Color="#CC2997FF" Offset="0"/>
-                                <GradientStop Color="#CC5E5CE6" Offset="0.55"/>
-                                <GradientStop Color="#CCBF5AF2" Offset="1"/>
+                                <GradientStop Color="#E60A84FF" Offset="0"/>
+                                <GradientStop Color="#E65AC8FA" Offset="1"/>
                             </LinearGradientBrush>
                         </Border.Background>
                         <TextBlock Text="AG" Foreground="White" FontSize="17" FontWeight="Bold"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                   Effect="{StaticResource CrispTextShadow}"/>
                     </Border>
                     <StackPanel Grid.Column="1" VerticalAlignment="Center">
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="Antigravity 2.37.0" Foreground="#F7FFFFFF" FontSize="20" FontWeight="SemiBold"/>
+                            <TextBlock Text="Antigravity 2.37.0" Foreground="#FFFFFFFF" FontSize="20" FontWeight="SemiBold"
+                                       Effect="{StaticResource CrispTextShadow}"/>
                             <Border Margin="10,1,0,0" Padding="10,3" CornerRadius="11"
-                                    Background="#330A84FF" BorderBrush="#7764D2FF" BorderThickness="1" VerticalAlignment="Center">
-                                <TextBlock Text="$modeBadgeText" Foreground="#E8F4FF" FontSize="11.5" FontWeight="SemiBold"/>
+                                    Background="#22FFFFFF" BorderBrush="#88FFFFFF" BorderThickness="1" VerticalAlignment="Center">
+                                <TextBlock Text="$modeBadgeText" Foreground="#FFFFFFFF" FontSize="11.5" FontWeight="SemiBold"
+                                           Effect="{StaticResource CrispTextShadow}"/>
                             </Border>
                         </StackPanel>
-                        <TextBlock Text="$subHintText" Foreground="#B8DCE8FF" FontSize="12" Margin="0,3,0,0"/>
+                        <TextBlock Text="$subHintText" Foreground="#E6F2FF" FontSize="12" Margin="0,3,0,0"
+                                   Effect="{StaticResource CrispTextShadow}"/>
                     </StackPanel>
-                    <Grid Grid.Column="2" Width="32" Height="32" VerticalAlignment="Top" Cursor="Hand" x:Name="CloseBtn">
-                        <Image x:Name="CloseBg" Stretch="Fill"/>
-                        <TextBlock Text="✕" Foreground="#EEFFFFFF" FontSize="12.5" FontWeight="SemiBold"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Grid>
+                    <Button Grid.Column="2" Width="32" Height="32" VerticalAlignment="Top" Cursor="Hand"
+                            x:Name="CloseBtn" Template="{StaticResource GlassButtonTemplate}"
+                            FocusVisualStyle="{x:Null}" Background="Transparent" BorderThickness="0" ToolTip="Закрыть">
+                        <TextBlock Text="✕" Foreground="#FFFFFFFF" FontSize="12.5" FontWeight="SemiBold"
+                                   Effect="{StaticResource CrispTextShadow}"/>
+                    </Button>
                 </Grid>
 
                 <!-- Path Capsule (aligned with 58,134,544,58 inside 36,36 card + 22,22 margin -> top 76) -->
@@ -838,16 +910,19 @@ $subHintText = if ($WithRussian) { 'Windows x64 · Откройте папку �
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="16,0,10,0">
-                        <TextBlock Text="ПАПКА ANTIGRAVITY" Foreground="#90B8D4FF" FontSize="10" FontWeight="Bold"/>
+                        <TextBlock Text="ПАПКА ANTIGRAVITY" Foreground="#CCFFFFFF" FontSize="10" FontWeight="Bold"
+                                   Effect="{StaticResource CrispTextShadow}"/>
                         <TextBox x:Name="PathBox" Background="Transparent" BorderThickness="0"
-                                 Foreground="#F4FFFFFF" CaretBrush="#64D2FF" FontSize="12.5"
-                                 Padding="0,2,0,0" VerticalContentAlignment="Center"/>
+                                 Foreground="#FFFFFFFF" CaretBrush="#5AC8FA" FontSize="12.5"
+                                 Padding="0,2,0,0" VerticalContentAlignment="Center"
+                                 Effect="{StaticResource CrispTextShadow}"/>
                     </StackPanel>
-                    <Grid Grid.Column="1" Width="106" Height="36" Margin="0,0,11,0" Cursor="Hand" x:Name="BrowseBtn">
-                        <Image x:Name="BrowseBg" Stretch="Fill"/>
-                        <TextBlock Text="Выбрать…" Foreground="#F5FFFFFF" FontSize="12.5" FontWeight="SemiBold"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Grid>
+                    <Button Grid.Column="1" Width="106" Height="36" Margin="0,0,11,0" Cursor="Hand"
+                            x:Name="BrowseBtn" Template="{StaticResource GlassButtonTemplate}"
+                            FocusVisualStyle="{x:Null}" Background="Transparent" BorderThickness="0">
+                        <TextBlock Text="Выбрать…" Foreground="#FFFFFFFF" FontSize="12.5" FontWeight="SemiBold"
+                                   Effect="{StaticResource CrispTextShadow}"/>
+                    </Button>
                 </Grid>
 
                 <!-- Action Pills -->
@@ -857,16 +932,18 @@ $subHintText = if ($WithRussian) { 'Windows x64 · Откройте папку �
                         <ColumnDefinition Width="16"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
-                    <Grid Grid.Column="0" Height="52" Cursor="Hand" x:Name="InstallBtn">
-                        <Image x:Name="InstallBg" Stretch="Fill"/>
+                    <Button Grid.Column="0" Height="52" Cursor="Hand"
+                            x:Name="InstallBtn" Template="{StaticResource GlassButtonTemplate}"
+                            FocusVisualStyle="{x:Null}" Background="Transparent" BorderThickness="0">
                         <TextBlock x:Name="InstallLabel" Text="УСТАНОВИТЬ" Foreground="#FFFFFFFF" FontSize="14.5" FontWeight="Bold"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Grid>
-                    <Grid Grid.Column="2" Height="52" Cursor="Hand" x:Name="RestoreBtn">
-                        <Image x:Name="RestoreBg" Stretch="Fill"/>
-                        <TextBlock x:Name="RestoreLabel" Text="ВОССТАНОВИТЬ" Foreground="#F0FFFFFF" FontSize="14" FontWeight="SemiBold"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                    </Grid>
+                                   Effect="{StaticResource CrispTextShadow}"/>
+                    </Button>
+                    <Button Grid.Column="2" Height="52" Cursor="Hand"
+                            x:Name="RestoreBtn" Template="{StaticResource GlassButtonTemplate}"
+                            FocusVisualStyle="{x:Null}" Background="Transparent" BorderThickness="0">
+                        <TextBlock x:Name="RestoreLabel" Text="ВОССТАНОВИТЬ" Foreground="#FFFFFFFF" FontSize="14" FontWeight="SemiBold"
+                                   Effect="{StaticResource CrispTextShadow}"/>
+                    </Button>
                 </Grid>
 
                 <!-- Status Glass Footer (aligned with 58,290,544,68 -> top 232) -->
@@ -878,19 +955,21 @@ $subHintText = if ($WithRussian) { 'Windows x64 · Откройте папку �
                         </Grid.RowDefinitions>
                         <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                             <Ellipse x:Name="StatusDot" Width="9" Height="9" Fill="#30D158" Margin="0,5,10,0" VerticalAlignment="Top"/>
-                            <TextBlock x:Name="StatusText" TextWrapping="Wrap" Foreground="#F0FFFFFF" FontSize="12.5"
+                            <TextBlock x:Name="StatusText" TextWrapping="Wrap" Foreground="#FFFFFFFF" FontSize="12.5"
                                        MaxWidth="492" VerticalAlignment="Center"
+                                       Effect="{StaticResource CrispTextShadow}"
                                        Text="Закройте Antigravity. Нажмите «УСТАНОВИТЬ» или «ВОССТАНОВИТЬ»."/>
                         </StackPanel>
                         <ProgressBar x:Name="BusyBar" Grid.Row="1" Height="4" Margin="0,6,0,0"
                                      IsIndeterminate="True" Visibility="Collapsed"
-                                     Foreground="#5AC8FA" Background="#28FFFFFF" BorderThickness="0"/>
+                                     Foreground="#5AC8FA" Background="#33FFFFFF" BorderThickness="0"/>
                     </Grid>
                 </Grid>
 
                 <!-- Subtle bottom hint -->
                 <TextBlock VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,4"
-                           Foreground="#B8DDF5FF" FontSize="11"
+                           Foreground="#E6FFFFFF" FontSize="11"
+                           Effect="{StaticResource CrispTextShadow}"
                            Text="Резервные копии оригиналов сохраняются автоматически · VPN может потребоваться для входа"/>
             </Grid>
         </Border>
@@ -903,44 +982,64 @@ $win = [Windows.Markup.XamlReader]::Load($reader)
 
 $SceneImg = $win.FindName('SceneImg'); $SceneImg.Source = $sceneBmp
 $DragSurface = $win.FindName('DragSurface')
-$CloseBtn = $win.FindName('CloseBtn'); $CloseBg = $win.FindName('CloseBg'); $CloseBg.Source = $btnCloseNorm
-$BrowseBtn = $win.FindName('BrowseBtn'); $BrowseBg = $win.FindName('BrowseBg'); $BrowseBg.Source = $btnMiniNorm
-$InstallBtn = $win.FindName('InstallBtn'); $InstallBg = $win.FindName('InstallBg'); $InstallBg.Source = $btnPriNorm
-$RestoreBtn = $win.FindName('RestoreBtn'); $RestoreBg = $win.FindName('RestoreBg'); $RestoreBg.Source = $btnSecNorm
+$CloseBtn = $win.FindName('CloseBtn')
+$BrowseBtn = $win.FindName('BrowseBtn')
+$InstallBtn = $win.FindName('InstallBtn')
+$RestoreBtn = $win.FindName('RestoreBtn')
 $PathBox = $win.FindName('PathBox'); $PathBox.Text = $targetDir
 $StatusDot = $win.FindName('StatusDot')
 $StatusText = $win.FindName('StatusText')
 $BusyBar = $win.FindName('BusyBar')
 
-function Set-GlassButtonBehavior($btn, $bgImg, $normBmp, $hovBmp) {
-    $btn.Add_MouseEnter({ if ($btn.IsEnabled) { $bgImg.Source = $hovBmp } }.GetNewClosure())
-    $btn.Add_MouseLeave({ $bgImg.Source = $normBmp }.GetNewClosure())
+$CloseBtn.Tag   = [pscustomobject]@{ Normal = $btnCloseNorm; Hover = $btnCloseHov; Pressed = $btnClosePress }
+$BrowseBtn.Tag  = [pscustomobject]@{ Normal = $btnMiniNorm;  Hover = $btnMiniHov;  Pressed = $btnMiniPress }
+$InstallBtn.Tag = [pscustomobject]@{ Normal = $btnPriNorm;   Hover = $btnPriHov;   Pressed = $btnPriPress }
+$RestoreBtn.Tag = [pscustomobject]@{ Normal = $btnSecNorm;   Hover = $btnSecHov;   Pressed = $btnSecPress }
+
+function Test-InteractiveAncestor($node) {
+    $cur = $node
+    while ($null -ne $cur) {
+        if ($cur -is [System.Windows.Controls.Primitives.ButtonBase] -or
+            $cur -is [System.Windows.Controls.Primitives.TextBoxBase]) {
+            return $true
+        }
+        if ($cur -is [System.Windows.Media.Visual] -or $cur -is [System.Windows.Media.Media3D.Visual3D]) {
+            $cur = [System.Windows.Media.VisualTreeHelper]::GetParent($cur)
+        } elseif ($cur -is [System.Windows.DependencyObject]) {
+            $cur = [System.Windows.LogicalTreeHelper]::GetParent($cur)
+        } else {
+            break
+        }
+    }
+    return $false
 }
-Set-GlassButtonBehavior $CloseBtn $CloseBg $btnCloseNorm $btnCloseHov
-Set-GlassButtonBehavior $BrowseBtn $BrowseBg $btnMiniNorm $btnMiniHov
-Set-GlassButtonBehavior $InstallBtn $InstallBg $btnPriNorm $btnPriHov
-Set-GlassButtonBehavior $RestoreBtn $RestoreBg $btnSecNorm $btnSecHov
 
 $DragSurface.Add_MouseLeftButtonDown({
-    if ($_.OriginalSource -isnot [System.Windows.Controls.TextBox]) {
-        try { $win.DragMove() } catch {}
+    if ($_.Handled -or
+        $_.ChangedButton -ne [System.Windows.Input.MouseButton]::Left -or
+        $_.ButtonState -ne [System.Windows.Input.MouseButtonState]::Pressed) {
+        return
     }
+    if (Test-InteractiveAncestor $_.OriginalSource) { return }
+    try { $win.DragMove() } catch {}
 })
-$CloseBtn.Add_MouseLeftButtonUp({ $win.Close() })
+$CloseBtn.Add_Click({ $win.Close() })
 
 function Update-LiveStatus {
     $st = Get-InstallStatus $PathBox.Text.Trim()
     if ($st.Ok) {
-        $StatusDot.Fill = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#30D158')
+        $StatusDot.Fill = (New-Object System.Windows.Media.BrushConverter).ConvertFromString('#30D158')
         $StatusText.Text = $st.Text + '. Закройте Antigravity перед изменением.'
     } else {
-        $StatusDot.Fill = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#FF9F0A')
+        $StatusDot.Fill = (New-Object System.Windows.Media.BrushConverter).ConvertFromString('#FF9F0A')
         $StatusText.Text = $st.Text
     }
 }
 Update-LiveStatus
+$PathBox.Add_LostFocus({ if ($null -eq $script:Worker) { Update-LiveStatus } })
+$win.Add_Activated({ if ($null -eq $script:Worker) { Update-LiveStatus } })
 
-$BrowseBtn.Add_MouseLeftButtonUp({
+$BrowseBtn.Add_Click({
     if (-not $BrowseBtn.IsEnabled) { return }
     $dlg = New-Object System.Windows.Forms.OpenFileDialog
     $dlg.Title = 'Выберите Antigravity.exe в папке установки'
@@ -962,8 +1061,6 @@ function Set-Busy([bool]$busy) {
     $RestoreBtn.IsEnabled = -not $busy
     $BrowseBtn.IsEnabled = -not $busy
     $PathBox.IsReadOnly = $busy
-    $InstallBtn.Opacity = if ($busy) { 0.65 } else { 1.0 }
-    $RestoreBtn.Opacity = if ($busy) { 0.65 } else { 1.0 }
     $BusyBar.Visibility = if ($busy) { 'Visible' } else { 'Collapsed' }
 }
 
@@ -977,13 +1074,13 @@ $script:Timer.Add_Tick({
         $out = $w.Ps.EndInvoke($w.Handle)
         $msg = ($out | Select-Object -Last 1)
         if ([string]::IsNullOrWhiteSpace($msg)) { $msg = 'Операция завершена.' }
-        $StatusDot.Fill = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#30D158')
+        $StatusDot.Fill = (New-Object System.Windows.Media.BrushConverter).ConvertFromString('#30D158')
         $StatusText.Text = $msg
         [void][System.Windows.Forms.MessageBox]::Show($msg, 'Готово', 'OK', 'Information')
     } catch {
         $errMsg = $_.Exception.InnerException.Message
         if ([string]::IsNullOrWhiteSpace($errMsg)) { $errMsg = $_.Exception.Message }
-        $StatusDot.Fill = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#FF453A')
+        $StatusDot.Fill = (New-Object System.Windows.Media.BrushConverter).ConvertFromString('#FF453A')
         $StatusText.Text = $errMsg
         [void][System.Windows.Forms.MessageBox]::Show($errMsg, 'Не удалось выполнить действие', 'OK', 'Warning')
     } finally {
@@ -997,7 +1094,7 @@ function Start-Action([bool]$rollback) {
     if ($null -ne $script:Worker) { return }
     $chosen = $PathBox.Text.Trim()
     Set-Busy $true
-    $StatusDot.Fill = [System.Windows.Media.BrushConverter]::new().ConvertFromString('#64D2FF')
+    $StatusDot.Fill = (New-Object System.Windows.Media.BrushConverter).ConvertFromString('#64D2FF')
     $StatusText.Text = if ($rollback) { 'Восстановление исходных файлов…' } elseif ($WithRussian) { 'Проверка файлов и сборка русского перевода…' } else { 'Применение регионального патча…' }
 
     $pool = [RunspaceFactory]::CreateRunspacePool(1, 1)
@@ -1016,7 +1113,7 @@ function Start-Action([bool]$rollback) {
     $script:Timer.Start()
 }
 
-$InstallBtn.Add_MouseLeftButtonUp({ Start-Action $false })
-$RestoreBtn.Add_MouseLeftButtonUp({ Start-Action $true })
+$InstallBtn.Add_Click({ Start-Action $false })
+$RestoreBtn.Add_Click({ Start-Action $true })
 
 [void]$win.ShowDialog()

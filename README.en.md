@@ -2,7 +2,7 @@
 
 [Русский](README.md) · [English](README.en.md) · [Беларуская](README.be.md) · [简体中文](README.zh-CN.md) · [فارسی](README.fa.md) · [العربية](README.ar.md) · [Español](README.es.md) · [한국어](README.ko.md) · [မြန်မာ](README.my.md) · [پښتو](README.ps.md)
 
-This kit supports **Antigravity App 2.37.0** on **Windows 10 and 11 x64**, **Linux x64 / ARM64**, and an experimental build for **macOS Intel / Apple Silicon**. You can install the regional patch alone (`Patch`) or together with the Russian interface translation (`Patch-RU`). The installers feature an iOS 27 Liquid Glass UI and support repeat installation, variant switching (`Patch` ↔ `Patch-RU`), and full rollback.
+This kit supports **Antigravity App 2.37.0** on **Windows 11 / 10 x64** and all Apple Macs (**macOS Apple Silicon & Intel**, `EXPERIMENTAL`). You can install the regional patch alone (`Patch`) or together with the Russian interface translation (`Patch-RU`). The installers feature an iOS 27 Liquid Glass UI (crystal-clear glass over an OLED planet backdrop) and support repeat installation, variant switching (`Patch` ↔ `Patch-RU`), and full rollback.
 
 > **For users in unsupported countries:** a working VPN is usually required. Google's official Antigravity list does not include Russia, Belarus, mainland China, Iran, Syria, Afghanistan, North Korea, Myanmar, or Cuba. Google checks both account country and location. Successful account operation and model responses depend on Google's checks. [Google's list](https://antigravity.google/docs/faq).
 
@@ -19,13 +19,11 @@ Under **Assets** on the release page, choose the archive for your system.
 
 | System | Regional patch only | Patch and Russian language |
 | --- | --- | --- |
-| Windows 10/11, x64 | `Antigravity-Patch-2.37.0-Windows-x64.zip` | `Antigravity-Patch-RU-2.37.0-Windows-x64.zip` |
-| Linux, x64 | `Antigravity-Patch-2.37.0-Linux-x64.zip` | `Antigravity-Patch-RU-2.37.0-Linux-x64.zip` |
-| Linux, ARM64 | `Antigravity-Patch-2.37.0-Linux-arm64.zip` | `Antigravity-Patch-RU-2.37.0-Linux-arm64.zip` |
-| macOS, Intel | `Antigravity-Patch-2.37.0-macOS-x64-EXPERIMENTAL.zip` | `Antigravity-Patch-RU-2.37.0-macOS-x64-EXPERIMENTAL.zip` |
-| macOS, Apple Silicon | `Antigravity-Patch-2.37.0-macOS-arm64-EXPERIMENTAL.zip` | `Antigravity-Patch-RU-2.37.0-macOS-arm64-EXPERIMENTAL.zip` |
+| Windows 11 / 10, x64 | `Antigravity-Patch-2.37.0-Windows-x64.zip` | `Antigravity-Patch-RU-2.37.0-Windows-x64.zip` |
+| macOS, Apple Silicon (M1–M4+) | `Antigravity-Patch-2.37.0-macOS-arm64-EXPERIMENTAL.zip` | `Antigravity-Patch-RU-2.37.0-macOS-arm64-EXPERIMENTAL.zip` |
+| macOS, Intel (x64) | `Antigravity-Patch-2.37.0-macOS-x64-EXPERIMENTAL.zip` | `Antigravity-Patch-RU-2.37.0-macOS-x64-EXPERIMENTAL.zip` |
 
-On **Windows**, no additional dependencies are required. On **Linux**, Python 3 and Tkinter (`python3-tk`) are required. On **macOS**, **Python 3 is no longer required** (built-in JXA and WebKit `WKWebView` are used), though the installer remains experimental: it replaces Google's signature with a local ad-hoc signature and, after your confirmation, weakens library validation for loaded libraries. All installer buttons are unified across platforms (**УСТАНОВИТЬ**, **ВОССТАНОВИТЬ**, **Выбрать…**) and are in Russian.
+On **Windows**, no additional dependencies are required. On **macOS**, **Python 3 is no longer required** (built-in JXA and WebKit `WKWebView` are used), though the installer remains experimental: it replaces Google's signature with a local ad-hoc signature and, after your confirmation, weakens library validation for loaded libraries. All installer buttons are unified across platforms (**УСТАНОВИТЬ**, **ВОССТАНОВИТЬ**, **Выбрать…**) and are in Russian.
 
 ## Installation
 
@@ -34,9 +32,8 @@ On **Windows**, no additional dependencies are required. On **Linux**, Python 3 
 3. Close Antigravity (on macOS, quit completely via `Cmd+Q`).
 4. **Fully extract the ZIP archive** into a separate folder (do not run files directly from inside the archive).
    - **Windows:** right-click the ZIP → **Extract All**.
-   - **Linux:** extract the archive and, if needed, make `УСТАНОВИТЬ.sh` executable (`chmod +x УСТАНОВИТЬ.sh` or via file properties).
    - **macOS:** if Gatekeeper blocks `УСТАНОВИТЬ.command`, right-click → **Open** (or run `xattr -dr com.apple.quarantine .` inside the extracted folder).
-5. Open the extracted folder and launch **УСТАНОВИТЬ.vbs** on Windows, **УСТАНОВИТЬ.sh** on Linux, or **УСТАНОВИТЬ.command** on macOS. If needed, select the installation folder (or `Antigravity.app`) using **Выбрать…** and click **УСТАНОВИТЬ** (on macOS, also confirm the signature modification prompt).
+5. Open the extracted folder and launch **УСТАНОВИТЬ.vbs** on Windows or **УСТАНОВИТЬ.command** on macOS. If needed, select the installation folder (or `Antigravity.app`) using **Выбрать…** and click **УСТАНОВИТЬ** (on macOS, also confirm the signature modification prompt).
 6. Once the success message appears, start Antigravity.
 
 Google does not list Russia or Belarus as supported countries. VPN and this patch are not an official access method, and access to models depends on Google's account and service checks. [Antigravity FAQ](https://antigravity.google/docs/faq).
@@ -48,9 +45,8 @@ Close Antigravity, reopen the installer from the extracted folder, and click **�
 ## Compatibility and verification
 
 - Supports **Antigravity App 2.37.0**. Other versions may contain different files—the installer verifies the version and checksums and stops on any mismatch. After an Antigravity update, a kit for the new version will be required.
-- **Windows 10 and 11 x64:** verified with real installations of both variants (`Patch` and `Patch-RU`), repeat installation, variant switching, rollback, write-permission blocking, the visual UI, and interface translation including **tooltips/hints for model groups and quota limits**.
-- **Linux x64 and ARM64:** requires `python3` with `python3-tk`, a graphical desktop (X11/Wayland), and write access to the program directory (if installed in a system directory, run with `sudo`; backups are saved to the invoking user's home directory `~/.local/share/antigravity-ru-patcher`). Installation, repeat installation, cross-variant switching/rollback, and the Liquid Glass GUI launch were verified in GitHub Actions on `ubuntu-24.04` (x64) and `ubuntu-24.04-arm` (ARM64) under `Xvfb`.
-- **macOS Intel and Apple Silicon — experimental:** **Python 3 is not required**. The installer checks write access (if `/Applications` is read-only, move `Antigravity.app` to `~/Applications`), saves a full `.app` copy to `~/Library/Application Support/Antigravity-Patcher/Backups/2.37.0/`, automatically removes quarantine from the bundled `runtime/node`, replaces Google's signature with a local ad-hoc signature, and adds `com.apple.security.cs.disable-library-validation`. Verified in GitHub Actions (`macos-15` Apple Silicon and `macos-15-intel` x64): both installation variants, repeat installation, cross-variant switching, full rollback with exact Google signature restoration (`codesign --verify --deep --strict` and `spctl --assess` `Notarized Developer ID`), `WKWebView` GUI launch, 20-second startup of `Antigravity` + `language_server` without crashes, `antigravity://` URL scheme registration, and isolated `Keychain` operation. Due to the signature change (`cdhash`), existing Keychain items (`Antigravity Safe Storage`) may re-prompt for permission, and interactive human Google OAuth login on macOS was not tested. See [macos/README.md](macos/README.md) for details.
+- **Windows 11 and 10 x64:** verified with real installations of both variants (`Patch` and `Patch-RU`), repeat installation, variant switching, rollback, write-permission blocking, button clicks, the visual UI, and interface translation including **tooltips/hints for model groups and quota limits**. PowerShell 4.0 / WPF compatibility for Windows 8/8.1 is preserved in the installer script, though Antigravity itself targets Windows 10/11 (Windows 7 is not supported).
+- **macOS (all Macs: Apple Silicon and Intel) — experimental:** **Python 3 is not required**. The installer checks write access (if `/Applications` is read-only, move `Antigravity.app` to `~/Applications`), saves a full `.app` copy to `~/Library/Application Support/Antigravity-Patcher/Backups/2.37.0/`, automatically removes quarantine from the bundled `runtime/node`, replaces Google's signature with a local ad-hoc signature, and adds `com.apple.security.cs.disable-library-validation`. Verified in GitHub Actions (`macos-15` Apple Silicon and `macos-15-intel` x64): both installation variants, repeat installation, cross-variant switching, full rollback with exact Google signature restoration (`codesign --verify --deep --strict` and `spctl --assess` `Notarized Developer ID`), `WKWebView` GUI window focus/clicks/canvas rendering, 20-second startup of `Antigravity` + `language_server` without crashes, `antigravity://` URL scheme registration, and isolated `Keychain` operation. Due to the signature change (`cdhash`), existing Keychain items (`Antigravity Safe Storage`) may re-prompt for permission, and interactive human Google OAuth login on macOS was not tested. See [macos/README.md](macos/README.md) for details.
 - External websites, arbitrary plugins, and server messages may remain in English.
 - Login and model access depend on your Google account and Google's service. Applying the patch alone does not guarantee service access.
 
