@@ -1,0 +1,232 @@
+'use strict';
+
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const {readAsar, repack, hash} = require('./asar.cjs');
+const {patchVisibleLiterals} = require('./native.cjs');
+
+const marker = '/* ANTIGRAVITY-LOCAL-RU */';
+const {localizationVersion} = require('./supported.json');
+const nativeFiles = /^dist\/(?:main|tray|ipcHandlers|loadingOverlay|provisionSplash|customWindowControls|deviceChooser|cablev2|webauthn|webviewPopupSecurity|permissionGuide|ideInstall\/wizardHtml|remote\/(?:disconnectedPage|sshErrorText|sshPrompts|sshPromptPreload))\.js$/;
+const readJson = name => JSON.parse(fs.readFileSync(path.join(__dirname, name), 'utf8'));
+
+function replaceAnchor(source, needle, replacement, expected = 1) {
+    if (source.split(needle).length - 1 !== expected) throw new Error(`Unexpected anchor count: ${needle}`);
+    return source.split(needle).join(replacement);
+}
+
+function atomicWrite(target, bytes) {
+    const temp = `${target}.${process.pid}.new`;
+    const fd = fs.openSync(temp, 'wx');
+    try {
+        try {
+            fs.writeFileSync(fd, bytes);
+            fs.fsyncSync(fd);
+        } finally {
+            fs.closeSync(fd);
+        }
+        fs.renameSync(temp, target);
+    } finally {
+        if (fs.existsSync(temp)) fs.unlinkSync(temp);
+    }
+}
+
+function build(bytes) {
+    const archive = readAsar(bytes);
+    const get = name => {
+        const file = archive.packed.get(name);
+        if (!file) throw new Error(`Missing packed file: ${name}`);
+        return file.data.toString('utf8');
+    };
+    const base = readJson('ru-base.json');
+    const reviewed = readJson('ru-reviewed.json');
+    const dictionary = new Map(Object.entries({...readJson('ru-supplement.json'), ...base.text, ...reviewed}));
+    const translate = value => dictionary.get(value) ?? value;
+    const text = Object.fromEntries(dictionary);
+    const {dialogs, menu, $schema, allowSourceEqual, ...locale} = base;
+    locale.text = text;
+    locale.valueMaps.localTimeUnit = {ms:'мс',s:'с',m:'мин',h:'ч',d:'дн.',w:'нед.',mo:'мес.',y:'г.'};
+    locale.valueMaps.localPermission = {Default:'По умолчанию',Auto:'Авто',Turbo:'Турбо','Request Review':'С подтверждением'};
+    locale.patterns.unshift(
+        {id:'homeGreeting235', pattern:"^Good to see you, (.+?)[.!] What[’']s next\\?$", template:'Рады вас видеть, {1}. Чем займёмся?'},
+        {id:'homeBuild235', pattern:'^Hey (.+?), what should we build today\\?$', template:'Привет, {1}! Что сегодня создадим?'},
+        {id:'homeResume235', pattern:'^Welcome back, (.+?)\\. Where should we pick up\\?$', template:'С возвращением, {1}! С чего продолжим?'},
+        {id:'compactTime235', pattern:'^(\\d+(?:\\.\\d+)?)(ms|s|m|h|d|w|mo|y)$', template:'{1} {2}', replace:{2:'localTimeUnit'}},
+        {id:'relativeTime235', pattern:'^(\\d+(?:\\.\\d+)?)(ms|s|m|h|d|w|mo|y) ago$', template:'{1} {2} назад', replace:{2:'localTimeUnit'}},
+        {id:'workDuration235', pattern:'^Worked for (\\d+(?:\\.\\d+)?)(ms|s|m|h|d|w|mo|y)$', template:'Время работы: {1} {2}', replace:{2:'localTimeUnit'}},
+        {id:'chatTurn235', pattern:'^Turn (\\d+) of (\\d+)$', template:'Ход {1} из {2}'},
+        {id:'permissionSelector235', pattern:'^Agent permissions preset selector, current: (Default|Auto|Turbo|Request Review)$', template:'Выбор профиля разрешений агента. Текущий: {1}', replace:{1:'localPermission'}}
+    );
+
+    let engine = fs.readFileSync(path.join(__dirname,'upstream/engine.jsfrag'), 'utf8');
+    engine = replaceAnchor(engine, 'LOCALE_DATA_PLACEHOLDER', JSON.stringify(locale));
+    engine = replaceAnchor(engine, 'const agContentSelector = [', `const agContentSelector = [
+    '[data-testid="user-message-content"]', '[data-testid="agent-response"]',
+    '[data-bubble-side="agent"] :is(p,li,blockquote,pre,code,h1,h2,h3,h4,h5,h6,td,th)',
+    '[data-print-root]', '.notebook-markdown-cell', '.msg-body',`);
+    engine = replaceAnchor(engine, 'function translateString(value) {', `function agModelBadgeLabel(value, element) {
+    if (typeof value !== 'string') return null;
+    const badge = /^new(?:\\s*(ⓘ))?$/i.exec(value.trim());
+    if (!badge || !element?.closest('.bg-secondary.rounded-full') ||
+        !element.closest('[data-testid="model-selector-panel"]')) return null;
+    return badge[1] ? 'Задать ⓘ' : 'Задать';
+}
+
+const agEffortLabels = {
+    minimal: 'Минимальный', low: 'Низкий', medium: 'Средний', high: 'Высокий',
+    extra: 'Экстра', 'extra high': 'Экстра', xhigh: 'Экстра', max: 'Максимальный',
+    maximum: 'Максимальный',
+};
+const agEffortContexts = [
+    '[data-testid="model-selector-trigger"]',
+    '[data-testid="model-selector-orchestrator-model"]',
+    '[data-testid="orchestrator-picker-row"]',
+    '[data-testid="orchestrator-picker-effort"]',
+    '[id^="orchestrator-picker-value-"]',
+].join(',');
+
+function agContextualModelLabel(value, element) {
+    const badge = agModelBadgeLabel(value, element);
+    if (badge) return badge;
+    if (typeof value !== 'string' || !element?.closest(agEffortContexts)) return null;
+    const original = value.trim();
+    const localized = original.replace(
+        /(^|[\\s(])(extra(?:[ -]+high)?|xhigh|maximum|max|minimal|medium|high|low)(?:[ \\t]+thinking)?(?=\\)?(?:[ \\t]*(?:·|,|$)))/gi,
+        (whole, prefix, level) => prefix + (agEffortLabels[level.toLowerCase().replace(/[ -]+/g, ' ')] ?? level),
+    ).replace(/(^|: )Orchestrator(?=\\s|$)/i, '$1Оркестратор');
+    if (localized === original) return null;
+    return localized.replace(/^Select model, current: /i, 'Выбрать модель, текущая: ')
+        .replace(/^Model: /i, 'Модель: ');
+}
+
+function translateString(value, element) {
+    const localized = agContextualModelLabel(value, element);
+    if (localized) return agSpliceLiteral(value, value.trim(), localized);`);
+    engine = replaceAnchor(engine, '    if (!trimmed || !hasTranslation(trimmed)) {', `    if (agContextualModelLabel(trimmed, parent)) return true;
+    if (!trimmed || !(hasTranslation(agNormalizeInline(trimmed)) || agLookupMetadata(agNormalizeInline(trimmed), parent))) {`);
+    engine = replaceAnchor(engine, 'translateString(current);', 'translateString(current, element);');
+    engine = replaceAnchor(engine, '    const element = root;', `    const element = root;
+    if (element.matches('[data-testid="model-selector-orchestrator-model"]')) {
+        element.style.whiteSpace = 'normal';
+        element.style.textOverflow = 'clip';
+    }`);
+    engine = replaceAnchor(engine, 'translateString(root.nodeValue);', 'translateString(root.nodeValue, root.parentElement);');
+    engine = replaceAnchor(engine, 'translateString(node.nodeValue);', 'translateString(node.nodeValue, node.parentElement);');
+    engine = replaceAnchor(engine, '    return !isSentenceFragment(node);', `    if (parent.closest(agControlSelector) && /^Worked for \\d+(?:\\.\\d+)?(?:ms|s|m|h|d|w|mo|y)$/.test(trimmed)) return true;
+    if (trimmed === 'Select Environment' && parent.closest('[role="tooltip"]')) return true;
+    if (trimmed === 'From settings' && parent.closest('[data-testid="permissions-default-tag"]')) return true;
+    return !isSentenceFragment(node);`);
+    const core = `(() => {\n'use strict';\nif (globalThis.__antigravityLocalRu) return;\nglobalThis.__antigravityLocalRu = true;\n${engine}\n})();`;
+    const changes = new Map();
+    const put = (name, source) => {
+        new vm.Script(source, {filename: name});
+        changes.set(name, source);
+    };
+    const preload = get('dist/preload.js');
+    if (/antigravity-i18n:begin|ANTIGRAVITY LOCALIZATION|__AGY_MODEL_PATCH_START__|ext-setting-injection/i.test(preload)) throw new Error('Preload includes another modification. Start from the matching original ASAR.');
+    put('dist/preload.js', `${preload}\n${marker}\nif (process.isMainFrame !== false) {\n${core}\n}\n`);
+
+    // The isolated translator receives no Electron or IPC objects. Only Antigravity plugin frames use this hook.
+    const pluginHook = `
+    hubContents.on('did-frame-finish-load', (_event, mainFrame, processId, routingId) => {
+        if (mainFrame) return;
+        const frame = electron_1.webFrameMain.fromId(processId, routingId);
+        if (!frame || !/^plugin:\\/\\//i.test(frame.url)) return;
+        void frame.executeJavaScript(${JSON.stringify(`if (location.protocol === 'plugin:') ${core}`)}).catch(() => {});
+    });`;
+    const hook = '    registerWindowWebContents(win, hubContents);';
+    put('dist/utils.js', replaceAnchor(get('dist/utils.js'), hook, hook + pluginHook));
+
+    let menuJs = get('dist/menu.js');
+    const nativeMenu = {...menu, ...Object.fromEntries(Object.keys(menu).filter(k => Object.hasOwn(reviewed,k)).map(k => [k,reviewed[k]]))};
+    for (const key of ['Workspace','New Window','Open workspaces','Application Menu','Check for Updates','Open with','View']) {
+        if (dictionary.has(key)) nativeMenu[key] = translate(key);
+    }
+    const menuFragment = `
+const localMenuLabels = new Map(Object.entries(${JSON.stringify(nativeMenu)}));
+function translateLocalMenu(menu) {
+    for (const item of menu.items) {
+        if (item.id !== 'check-for-updates' && localMenuLabels.has(item.label)) item.label = localMenuLabels.get(item.label);
+        if (item.submenu) translateLocalMenu(item.submenu);
+    }
+}
+function localMenuLabelMatches(label, original) {
+    return label === original || label === localMenuLabels.get(original);
+}
+`;
+    menuJs = replaceAnchor(menuJs, "item.label === 'View'", "localMenuLabelMatches(item.label, 'View')");
+    menuJs = replaceAnchor(menuJs, 'item.label === submenuLabel', 'localMenuLabelMatches(item.label, submenuLabel)');
+    menuJs = replaceAnchor(menuJs, '    electron_1.Menu.setApplicationMenu(menu);', '    translateLocalMenu(menu);\n    electron_1.Menu.setApplicationMenu(menu);', 2);
+    put('dist/menu.js', menuJs + menuFragment);
+
+    for (const [name, original] of archive.packed) {
+        if (!nativeFiles.test(name)) continue;
+        const moduleName = path.basename(name, '.js');
+        const result = patchVisibleLiterals(original.data.toString('utf8'), moduleName, translate);
+        let source = result.source;
+        if (moduleName === 'main') {
+            const anchor = 'const electron_1 = require("electron");';
+            source = replaceAnchor(source, anchor, `${anchor}\nif (!electron_1.app.commandLine.hasSwitch('lang')) electron_1.app.commandLine.appendSwitch('lang', 'ru');`);
+            source = replaceAnchor(source, 'label: `Open ${electron_1.app.getName()}`', 'label: `Открыть ${electron_1.app.getName()}`');
+        }
+        if (moduleName === 'tray') {
+            const index = source.indexOf('            countItem.label =');
+            const end = source.indexOf('            tray.setContextMenu(contextMenu);', index);
+            if (index < 0 || end < 0) throw new Error('Native tray count anchor changed');
+            source = source.slice(0,index) + `            const forms = {one:'активный агент',few:'активных агента',many:'активных агентов',other:'активных агентов'};\n            countItem.label = count ? count + ' ' + forms[new Intl.PluralRules('ru').select(count)] : 'Нет активных агентов';\n` + source.slice(end);
+        }
+        if (moduleName === 'ipcHandlers') {
+            const labels = Object.fromEntries([...dictionary].filter(([key]) => /^[A-Z]/.test(key) && key.length <= 95));
+            const anchor = 'function buildContextMenuTemplate(items, onSelect) {';
+            source = replaceAnchor(source, anchor, `const localContextLabels = new Map(Object.entries(${JSON.stringify(labels)}));\n${anchor}`);
+            source = replaceAnchor(source, "label: item.label ?? '',", "label: localContextLabels.get(item.label) ?? item.label ?? '',", 2);
+        }
+        if (source !== original.data.toString('utf8')) put(name, source);
+    }
+    return {image:repack(archive, changes), keyCount:dictionary.size, files:[...changes.keys()]};
+}
+
+function main() {
+    const [action, installArg] = process.argv.slice(2);
+    if (!['status','build','apply','restore'].includes(action)) throw new Error('Usage: node localize.cjs status|build|apply|restore [Antigravity directory]');
+    const install = installArg ?? path.join(process.env.LOCALAPPDATA,'Programs','Antigravity');
+    const archivePath = path.join(install,'resources','app.asar');
+    const installed = fs.readFileSync(archivePath);
+    const parsed = readAsar(installed);
+    const appVersion = JSON.parse(parsed.packed.get('package.json').data).version;
+    if (!/^\d+\.\d+\.\d+(?:[-+][a-z\d.-]+)?$/i.test(appVersion)) throw new Error('Invalid application version');
+    const patched = parsed.packed.get('dist/preload.js').data.includes(marker);
+    const versionDir = path.join(__dirname,'backups', appVersion);
+    const backup = path.join(versionDir,'app.asar.original');
+    const receipt = path.join(versionDir,'localization.json');
+    console.log(JSON.stringify({appVersion, localizationVersion, localized:patched, installedSHA256:hash(installed), backup:fs.existsSync(backup)},null,2));
+    if (action === 'status') return;
+    if (action === 'restore' && !patched) return;
+    if (action !== 'restore' && appVersion !== localizationVersion) throw new Error(`Localization needs review for ${appVersion}; last reviewed: ${localizationVersion}`);
+    const original = patched ? fs.readFileSync(backup) : installed;
+    if (patched && hash(original) !== JSON.parse(fs.readFileSync(receipt,'utf8')).originalSHA256) throw new Error('Backup does not match the recorded original');
+    if (action === 'restore') {
+        atomicWrite(archivePath, original);
+        console.log('Original archive restored');
+        return;
+    }
+    const result = build(original);
+    fs.mkdirSync(versionDir,{recursive:true});
+    const audit = {version:appVersion, originalSHA256:hash(original), localizedSHA256:hash(result.image), dictionaryKeys:result.keyCount, files:result.files};
+    console.log(JSON.stringify(audit,null,2));
+    if (action === 'build') {
+        atomicWrite(path.join(versionDir,'app.asar.preview'),result.image);
+        return;
+    }
+    if (fs.existsSync(backup)) {
+        if (hash(fs.readFileSync(backup)) !== audit.originalSHA256) throw new Error('A different build already has a backup for this version');
+    } else atomicWrite(backup,original);
+    atomicWrite(receipt, Buffer.from(JSON.stringify(audit,null,2)+'\n'));
+    if (hash(fs.readFileSync(archivePath)) !== hash(installed)) throw new Error('Installed archive changed while building');
+    if (!installed.equals(result.image)) atomicWrite(archivePath,result.image);
+    if (hash(fs.readFileSync(archivePath)) !== audit.localizedSHA256) throw new Error('Installed archive hash differs from build');
+}
+
+try { main(); }
+catch (error) { console.error(error.message); process.exitCode = 1; }

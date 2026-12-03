@@ -1,0 +1,5 @@
+dist/
+validation-fixture/
+localization/node_modules/
+*.zip
+__pycache__/

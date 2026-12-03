@@ -1,0 +1,25 @@
+name: Linux installer smoke test
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.21.0'
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-tk
+          npm ci --prefix localization
+      - name: Download original Antigravity
+        run: |
+          curl --fail --location --retry 3 'https://storage.googleapis.com/antigravity-public/antigravity-hub/2.37.0-6712985268387840/linux-x64/Antigravity.tar.gz' -o "$RUNNER_TEMP/antigravity.tar.gz"
+          echo 'a415d936e682172e9309bac93617ff5c885803cc8aef187bb82ce27b1e049ab9  '"$RUNNER_TEMP/antigravity.tar.gz" | sha256sum --check
+          mkdir "$RUNNER_TEMP/app"
+          tar -xzf "$RUNNER_TEMP/antigravity.tar.gz" -C "$RUNNER_TEMP/app" --strip-components=1
+      - name: Run install and restore against isolated copy
+        run: python3 tests/linux_smoke.py "$RUNNER_TEMP/app"
