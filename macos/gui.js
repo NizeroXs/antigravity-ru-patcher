@@ -104,7 +104,7 @@ function run(argv) {
                     activeErrPipe = null;
                     const parsed = parseCoreResult(rawOut, rawErr);
                     const jsCall = 'window.setBusy(false); window.applyStatus(' + JSON.stringify(parsed) + ');';
-                    webView.evaluateJavaScriptCompletionHandler(jsCall, null);
+                    webView.evaluateJavaScriptCompletionHandler(jsCall, function () {});
                 }
             }
         }
@@ -121,19 +121,19 @@ function run(argv) {
                     const body = ObjC.unwrap(message.body);
                     const msg = JSON.parse(body);
                     if (msg.cmd === 'close') {
-                        app.terminate(null);
+                        app.terminate($());
                     } else if (msg.cmd === 'smokeReport') {
                         if (smokeOut) {
                             $(JSON.stringify(msg.payload, null, 2)).writeToFileAtomicallyEncodingError(smokeOut, true, $.NSUTF8StringEncoding, null);
                         }
-                        app.terminate(null);
+                        app.terminate($());
                     } else if (msg.cmd === 'ready') {
                         const st = runCoreSync('status', '');
                         st.mode = mode;
-                        webView.evaluateJavaScriptCompletionHandler('window.setInstallerInit(' + JSON.stringify(st) + ');', null);
+                        webView.evaluateJavaScriptCompletionHandler('window.setInstallerInit(' + JSON.stringify(st) + ');', function () {});
                         if (smokeOut) {
                             const probe = 'setTimeout(() => { try { const c = document.getElementById("glassCanvas"); window.webkit.messageHandlers.bridge.postMessage(JSON.stringify({ cmd: "smokeReport", payload: { ready: true, status: ' + JSON.stringify(st) + ', dom: { width: c.width, height: c.height, badge: document.getElementById("modeBadge").textContent, install: document.getElementById("installBtn").textContent, restore: document.getElementById("restoreBtn").textContent, browse: document.getElementById("browseBtn").textContent, statusText: document.getElementById("statusText").textContent } } })); } catch (e) { window.webkit.messageHandlers.bridge.postMessage(JSON.stringify({ cmd: "smokeReport", payload: { ready: false, err: String(e) } })); } }, 150);';
-                            webView.evaluateJavaScriptCompletionHandler(probe, null);
+                            webView.evaluateJavaScriptCompletionHandler(probe, function () {});
                         }
                     } else if (msg.cmd === 'browse') {
                         const panel = $.NSOpenPanel.openPanel;
@@ -147,7 +147,7 @@ function run(argv) {
                             const url = panel.URLs.objectAtIndex(0);
                             const chosen = url.path.js;
                             const st = runCoreSync('status', chosen);
-                            webView.evaluateJavaScriptCompletionHandler('window.applyStatus(' + JSON.stringify(st) + ');', null);
+                            webView.evaluateJavaScriptCompletionHandler('window.applyStatus(' + JSON.stringify(st) + ');', function () {});
                         }
                     } else if (msg.cmd === 'install' || msg.cmd === 'restore') {
                         startCoreAsync(msg.cmd, msg.app || '');
@@ -197,7 +197,7 @@ function run(argv) {
     webView.loadHTMLStringBaseURL(html, $.NSURL.fileURLWithPath($(projectDir).stringByAppendingPathComponent('macos').js));
 
     const timerHandler = $.AgyTimerHandler.alloc.init;
-    $.NSTimer.scheduledTimerWithTimeIntervalTargetSelectorUserInfoRepeats(0.08, timerHandler, 'tick:', null, true);
+    $.NSTimer.scheduledTimerWithTimeIntervalTargetSelectorUserInfoRepeats(0.08, timerHandler, 'tick:', $(), true);
 
     const delegate = $.AgyAppDelegate.alloc.init;
     app.setDelegate(delegate);

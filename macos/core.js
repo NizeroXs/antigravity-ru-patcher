@@ -57,9 +57,9 @@ function isWritable(p) {
     return fm.isWritableFileAtPath(p);
 }
 
-function mkdirp(p, mode) {
+function mkdirp(p, mode = 0o755) {
     const err = Ref();
-    const attrs = mode ? $({ NSFilePosixPermissions: mode }) : null;
+    const attrs = $({ NSFilePosixPermissions: mode });
     if (!fm.createDirectoryAtPathWithIntermediateDirectoriesAttributesError(p, true, attrs, err)) {
         throw new Error('Не удалось создать папку: ' + p);
     }
