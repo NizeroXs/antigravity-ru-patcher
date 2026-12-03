@@ -73,8 +73,9 @@ def stage_kit(repo, dest_dir, mode):
     os.chmod(dest_dir / 'УСТАНОВИТЬ.command', 0o755)
     m = dest_dir / 'macos'
     m.mkdir(exist_ok=True)
-    for f in ('core.js', 'gui.js', 'ui.html', 'README.md', 'oled-planet.jpg'):
+    for f in ('core.js', 'gui.js', 'ui.html', 'README.md'):
         shutil.copy2(repo / 'macos' / f, m / f)
+    shutil.copy2(repo / 'assets' / 'oled-planet.jpg', m / 'oled-planet.jpg')
     (m / 'mode.txt').write_text(mode + '\n', encoding='utf-8')
     if mode == 'full':
         shutil.copytree(repo / 'localization', dest_dir / 'localization')
