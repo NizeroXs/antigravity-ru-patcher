@@ -41,7 +41,12 @@ function run(argv) {
     let activePipe = null;
     let activeErrPipe = null;
     let webView = null;
+    let lastSeq = 0;
     const smokeOut = ObjC.deepUnwrap($.NSProcessInfo.processInfo.environment).AGY_GUI_SMOKE_OUT || '';
+
+    function evalJS(code) {
+        webView.evaluateJavaScriptCompletionHandler(code, $());
+    }
 
     function parseCoreResult(rawOut, rawErr) {
         const lines = (rawOut || '').trim().split(/\r?\n/).filter(Boolean);
@@ -87,6 +92,41 @@ function run(argv) {
         activeErrPipe = errPipe;
     }
 
+    function handleMessage(msg) {
+        if (msg.cmd === 'close') {
+            app.terminate(win);
+        } else if (msg.cmd === 'smokeReport') {
+            if (smokeOut) {
+                $(JSON.stringify(msg.payload, null, 2)).writeToFileAtomicallyEncodingError(smokeOut, true, $.NSUTF8StringEncoding, null);
+            }
+            app.terminate(win);
+        } else if (msg.cmd === 'ready') {
+            const st = runCoreSync('status', '');
+            st.mode = mode;
+            evalJS('window.setInstallerInit(' + JSON.stringify(st) + ');');
+            if (smokeOut) {
+                const probe = 'setTimeout(() => { try { const c = document.getElementById("glassCanvas"); window.__agyPost({ cmd: "smokeReport", payload: { ready: true, status: ' + JSON.stringify(st) + ', dom: { width: c.width, height: c.height, badge: document.getElementById("modeBadge").textContent, install: document.getElementById("installBtn").textContent, restore: document.getElementById("restoreBtn").textContent, browse: document.getElementById("browseBtn").textContent, statusText: document.getElementById("statusText").textContent } } }); } catch (e) { window.__agyPost({ cmd: "smokeReport", payload: { ready: false, err: String(e) } }); } }, 150);';
+                evalJS(probe);
+            }
+        } else if (msg.cmd === 'browse') {
+            const panel = $.NSOpenPanel.openPanel;
+            panel.canChooseFiles = true;
+            panel.canChooseDirectories = false;
+            panel.allowsMultipleSelection = false;
+            panel.treatsFilePackagesAsDirectories = false;
+            panel.directoryURL = $.NSURL.fileURLWithPath('/Applications');
+            panel.title = 'Выберите Antigravity.app';
+            if (panel.runModal === $.NSModalResponseOK) {
+                const url = panel.URLs.objectAtIndex(0);
+                const chosen = url.path.js;
+                const st = runCoreSync('status', chosen);
+                evalJS('window.applyStatus(' + JSON.stringify(st) + ');');
+            }
+        } else if (msg.cmd === 'install' || msg.cmd === 'restore') {
+            startCoreAsync(msg.cmd, msg.app || '');
+        }
+    }
+
     ObjC.registerSubclass({
         name: 'AgyTimerHandler',
         superclass: 'NSObject',
@@ -94,6 +134,21 @@ function run(argv) {
             'tick:': {
                 types: ['void', ['id']],
                 implementation: function () {
+                    const titleObj = webView ? webView.title : null;
+                    const titleStr = (titleObj && !titleObj.isNil()) ? titleObj.js : '';
+                    if (titleStr.startsWith('AGYMSG:')) {
+                        const rest = titleStr.slice(7);
+                        const colonIdx = rest.indexOf(':');
+                        if (colonIdx > 0) {
+                            const seq = Number(rest.slice(0, colonIdx));
+                            if (seq > lastSeq) {
+                                lastSeq = seq;
+                                const msg = JSON.parse(rest.slice(colonIdx + 1));
+                                evalJS('window.__agyAck(' + seq + ');');
+                                handleMessage(msg);
+                            }
+                        }
+                    }
                     if (!activeTask || activeTask.isRunning) return;
                     const outData = activePipe.fileHandleForReading.readDataToEndOfFile;
                     const errData = activeErrPipe.fileHandleForReading.readDataToEndOfFile;
@@ -103,55 +158,7 @@ function run(argv) {
                     activePipe = null;
                     activeErrPipe = null;
                     const parsed = parseCoreResult(rawOut, rawErr);
-                    const jsCall = 'window.setBusy(false); window.applyStatus(' + JSON.stringify(parsed) + ');';
-                    webView.evaluateJavaScriptCompletionHandler(jsCall, function () {});
-                }
-            }
-        }
-    });
-
-    ObjC.registerSubclass({
-        name: 'AgyScriptHandler',
-        superclass: 'NSObject',
-        protocols: ['WKScriptMessageHandler'],
-        methods: {
-            'userContentController:didReceiveScriptMessage:': {
-                types: ['void', ['id', 'id']],
-                implementation: function (_ucc, message) {
-                    const body = ObjC.unwrap(message.body);
-                    const msg = JSON.parse(body);
-                    if (msg.cmd === 'close') {
-                        app.terminate($());
-                    } else if (msg.cmd === 'smokeReport') {
-                        if (smokeOut) {
-                            $(JSON.stringify(msg.payload, null, 2)).writeToFileAtomicallyEncodingError(smokeOut, true, $.NSUTF8StringEncoding, null);
-                        }
-                        app.terminate($());
-                    } else if (msg.cmd === 'ready') {
-                        const st = runCoreSync('status', '');
-                        st.mode = mode;
-                        webView.evaluateJavaScriptCompletionHandler('window.setInstallerInit(' + JSON.stringify(st) + ');', function () {});
-                        if (smokeOut) {
-                            const probe = 'setTimeout(() => { try { const c = document.getElementById("glassCanvas"); window.webkit.messageHandlers.bridge.postMessage(JSON.stringify({ cmd: "smokeReport", payload: { ready: true, status: ' + JSON.stringify(st) + ', dom: { width: c.width, height: c.height, badge: document.getElementById("modeBadge").textContent, install: document.getElementById("installBtn").textContent, restore: document.getElementById("restoreBtn").textContent, browse: document.getElementById("browseBtn").textContent, statusText: document.getElementById("statusText").textContent } } })); } catch (e) { window.webkit.messageHandlers.bridge.postMessage(JSON.stringify({ cmd: "smokeReport", payload: { ready: false, err: String(e) } })); } }, 150);';
-                            webView.evaluateJavaScriptCompletionHandler(probe, function () {});
-                        }
-                    } else if (msg.cmd === 'browse') {
-                        const panel = $.NSOpenPanel.openPanel;
-                        panel.canChooseFiles = true;
-                        panel.canChooseDirectories = false;
-                        panel.allowsMultipleSelection = false;
-                        panel.treatsFilePackagesAsDirectories = false;
-                        panel.directoryURL = $.NSURL.fileURLWithPath('/Applications');
-                        panel.title = 'Выберите Antigravity.app';
-                        if (panel.runModal === $.NSModalResponseOK) {
-                            const url = panel.URLs.objectAtIndex(0);
-                            const chosen = url.path.js;
-                            const st = runCoreSync('status', chosen);
-                            webView.evaluateJavaScriptCompletionHandler('window.applyStatus(' + JSON.stringify(st) + ');', function () {});
-                        }
-                    } else if (msg.cmd === 'install' || msg.cmd === 'restore') {
-                        startCoreAsync(msg.cmd, msg.app || '');
-                    }
+                    evalJS('window.setBusy(false); window.applyStatus(' + JSON.stringify(parsed) + ');');
                 }
             }
         }
@@ -160,7 +167,6 @@ function run(argv) {
     ObjC.registerSubclass({
         name: 'AgyAppDelegate',
         superclass: 'NSObject',
-        protocols: ['NSApplicationDelegate'],
         methods: {
             'applicationShouldTerminateAfterLastWindowClosed:': {
                 types: ['bool', ['id']],
@@ -183,8 +189,6 @@ function run(argv) {
     });
 
     const config = $.WKWebViewConfiguration.alloc.init;
-    const handler = $.AgyScriptHandler.alloc.init;
-    config.userContentController.addScriptMessageHandlerName(handler, 'bridge');
     webView = $.WKWebView.alloc.initWithFrameConfiguration(win.contentView.bounds, config);
     webView.setValueForKey($.NSNumber.numberWithBool(false), 'drawsBackground');
     webView.autoresizingMask = $.NSViewWidthSizable | $.NSViewHeightSizable;
@@ -197,7 +201,7 @@ function run(argv) {
     webView.loadHTMLStringBaseURL(html, $.NSURL.fileURLWithPath($(projectDir).stringByAppendingPathComponent('macos').js));
 
     const timerHandler = $.AgyTimerHandler.alloc.init;
-    $.NSTimer.scheduledTimerWithTimeIntervalTargetSelectorUserInfoRepeats(0.08, timerHandler, 'tick:', $(), true);
+    $.NSTimer.scheduledTimerWithTimeIntervalTargetSelectorUserInfoRepeats(0.05, timerHandler, 'tick:', $(), true);
 
     const delegate = $.AgyAppDelegate.alloc.init;
     app.setDelegate(delegate);

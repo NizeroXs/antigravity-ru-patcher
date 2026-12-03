@@ -402,11 +402,28 @@
     });
   }
 
-  function post(msg) {
-    if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.bridge) {
-      window.webkit.messageHandlers.bridge.postMessage(JSON.stringify(msg));
-    }
+  let agySeq = 0;
+  let agyActiveSeq = 0;
+  const agyQueue = [];
+  let agyInFlight = false;
+  function flushQueue() {
+    if (agyInFlight || agyQueue.length === 0) return;
+    agyInFlight = true;
+    agyActiveSeq = ++agySeq;
+    const item = agyQueue.shift();
+    document.title = 'AGYMSG:' + agyActiveSeq + ':' + JSON.stringify(item);
   }
+  function post(msg) {
+    agyQueue.push(msg);
+    flushQueue();
+  }
+  window.__agyPost = post;
+  window.__agyAck = function(seq) {
+    if (seq !== undefined && seq !== agyActiveSeq) return;
+    agyInFlight = false;
+    if (agyQueue.length > 0) flushQueue();
+    else document.title = 'Antigravity 2.37.0';
+  };
 
   window.setInstallerInit = function(cfg) {
     document.getElementById('modeBadge').textContent = cfg.mode === 'full' ? 'Патч + Русификатор' : 'Только патч региона';

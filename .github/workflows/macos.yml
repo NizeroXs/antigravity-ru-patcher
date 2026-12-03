@@ -15,7 +15,7 @@ jobs:
         include:
           - runner: macos-15
             arch: darwin-arm
-            archive_hash: ae8e90a64d9d983ed28fca8141f603a734148386957bf002e1bd18430a35c4
+            archive_hash: ae8e90a64d9d983ed28fca5a8141f603a734148386957bf002e1bd18430a35c4
           - runner: macos-15-intel
             arch: darwin-x64
             archive_hash: 74c0ccf99d1047a9bf7b6ac46e6317f943dcdb431c909387626cdb6e6472baf8
@@ -38,4 +38,4 @@ jobs:
           mkdir "$RUNNER_TEMP/mount"
           hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/mount" "$RUNNER_TEMP/antigravity.dmg"
       - name: Run full macOS verification (install, repeat, rollback, launch, Keychain, auth & signature)
-        run: python3 tests/macos_smoke.py "$RUNNER_TEMP/mount/Antigravity.app" "${{ matrix.arch }}"
+        run: python3 -u tests/macos_smoke.py "$RUNNER_TEMP/mount/Antigravity.app" "${{ matrix.arch }}"
