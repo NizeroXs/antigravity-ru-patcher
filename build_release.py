@@ -114,9 +114,6 @@ def build_macos():
         'ИНТЕРАКТИВНЫЙ ВХОД С АККАУНТОМ GOOGLE НЕ ПРОВЕРЯЛСЯ; KEYCHAIN МОЖЕТ ЗАПРАШИВАТЬ ДОСТУП!\n'
         'ОТКАТ ДОСТУПЕН КНОПКОЙ «ВОССТАНОВИТЬ» В ЭТОМ ЖЕ УСТАНОВЩИКЕ!\n'
     )
-    wallpaper = ROOT / 'assets' / 'oled-planet.jpg'
-    if not wallpaper.is_file():
-        raise RuntimeError(f'Missing wallpaper image: {wallpaper}')
     for arch in ('x64', 'arm64'):
         for mode in ('region', 'full'):
             suffix = 'Patch-RU' if mode == 'full' else 'Patch'
@@ -125,9 +122,8 @@ def build_macos():
             macos = stage / 'macos'
             macos.mkdir(parents=True, exist_ok=True)
             shutil.copy2(ROOT / 'LICENSE', stage / 'LICENSE.txt')
-            for filename in ('core.js', 'gui.js', 'ui.html', 'README.md'):
+            for filename in ('core.js', 'gui.js', 'README.md'):
                 copy_with_lf(ROOT / 'macos' / filename, macos / filename)
-            shutil.copy2(wallpaper, macos / 'oled-planet.jpg')
             (macos / 'mode.txt').write_bytes((mode + '\n').encode('utf-8'))
             copy_with_lf(ROOT / 'macos' / 'УСТАНОВИТЬ.command', stage / 'УСТАНОВИТЬ.command')
             (stage / 'ПРОЧИТАЙ МЕНЯ!.txt').write_bytes(mac_readme.encode('utf-8'))

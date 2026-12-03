@@ -23,7 +23,7 @@
 | macOS, Apple Silicon (M1–M4+) | `Antigravity-Patch-2.37.0-macOS-arm64-EXPERIMENTAL.zip` | `Antigravity-Patch-RU-2.37.0-macOS-arm64-EXPERIMENTAL.zip` |
 | macOS, Intel (x64) | `Antigravity-Patch-2.37.0-macOS-x64-EXPERIMENTAL.zip` | `Antigravity-Patch-RU-2.37.0-macOS-x64-EXPERIMENTAL.zip` |
 
-**Windows**는 추가 종속성이 필요하지 않습니다. **macOS**에서는 **더 이상 Python 3가 필요하지 않으며**(내장 JXA 및 WebKit `WKWebView` 사용), Google 서명을 로컬 ad-hoc 서명으로 교체하고 사용자 확인 후 라이브러리 검증을 완화하므로 실험적 상태입니다. 두 플랫폼 모두 설치 프로그램 버튼은 러시아어(**УСТАНОВИТЬ**, **ВОССТАНОВИТЬ**, **Выбрать…**)로 통일되어 있습니다.
+**Windows**는 추가 종속성이 필요하지 않습니다. **macOS**에서는 **더 이상 Python 3가 필요하지 않으며**(내장 JXA 및 간단하고 안정적인 Cocoa `NSAlert` 대화상자 사용), Google 서명을 로컬 ad-hoc 서명으로 교체하고 사용자 확인 후 라이브러리 검증을 완화하므로 실험적 상태입니다. 두 플랫폼 모두 설치 프로그램 버튼은 러시아어(**УСТАНОВИТЬ**, **ВОССТАНОВИТЬ**, **Выбрать…**)로 통일되어 있습니다.
 
 ## 설치 방법
 
@@ -46,7 +46,7 @@ Antigravity를 종료한 뒤 압축 해제한 폴더에서 설치 프로그램�
 
 - **Antigravity App 2.37.0**을 지원합니다(버전 및 체크섬을 확인하며 불일치 시 중단됩니다. 앱 업데이트 후에는 새 버전용 패키지가 필요합니다).
 - **Windows 11/10 x64:** 두 변형 설치, 재설치, 변형 전환, 롤백, 쓰기 권한 부족 시 차단, 버튼 클릭 및 UI 번역(대화상자, 할당량, **모델 그룹 할당량 툴팁/안내** 포함)이 실제 환경에서 검증되었습니다. 스크립트는 Windows 8/8.1의 PowerShell 4.0 / WPF 호환성을 유지하지만 Antigravity 본체는 Windows 10/11이 필요합니다(Windows 7 미지원).
-- **macOS(모든 Apple Silicon 및 Intel Mac, 실험적):** **Python 3가 필요하지 않습니다**. `/Applications`가 읽기 전용이면 `Antigravity.app`을 `~/Applications`로 옮기세요. GitHub Actions(`macos-15` Apple Silicon 및 `macos-15-intel` x64)에서 설치, 재설치, 교차 변형 전환, Google 서명 정밀 복원 롤백(`codesign --verify --deep --strict` 및 `spctl --assess` `Notarized Developer ID`), `WKWebView` 포커스/클릭/렌더링, `Antigravity` + `language_server` 20초 정상 구동, `antigravity://` 등록 및 격리된 Keychain 동작이 검증되었습니다. 서명 변경(`cdhash`)으로 인해 기존 Keychain 항목이 재허용을 요청할 수 있으며, macOS에서의 실제 사용자 Google OAuth 대화형 로그인은 테스트되지 않았습니다. 자세한 내용은 [macos/README.md](macos/README.md)를 참고하세요.
+- **macOS(모든 Apple Silicon 및 Intel Mac, 실험적):** **Python 3가 필요하지 않습니다**. `/Applications`가 읽기 전용이면 `Antigravity.app`을 `~/Applications`로 옮기세요. GitHub Actions(`macos-15` Apple Silicon 및 `macos-15-intel` x64)에서 설치, 재설치, 교차 변형 전환, Google 서명 정밀 복원 롤백(`codesign --verify --deep --strict` 및 `spctl --assess` `Notarized Developer ID`), 네이티브 `NSAlert` 대화상자, `Antigravity` + `language_server` 20초 정상 구동, `antigravity://` 등록 및 격리된 Keychain 동작이 검증되었습니다. 서명 변경(`cdhash`)으로 인해 기존 Keychain 항목이 재허용을 요청할 수 있으며, macOS에서의 실제 사용자 Google OAuth 대화형 로그인은 테스트되지 않았습니다. 자세한 내용은 [macos/README.md](macos/README.md)를 참고하세요.
 - 지역 패치는 `language_server` 내 23개의 `ineligible` 문자열을 동일 길이 문자열로 대체하며, `Patch-RU`는 `app.asar`에 번역 엔진과 사전을 추가합니다(대화상자, 할당량 및 모델 그룹 툴팁 포함). 외부 사이트, 서드파티 플러그인 및 서버 메시지는 영어로 남을 수 있습니다.
 
 ## 출처

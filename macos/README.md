@@ -4,7 +4,7 @@
 
 ## Что изменилось в этой версии
 
-- **Python 3 больше не нужен:** графический интерфейс и логика установки реализованы на встроенном macOS **JXA** (`/usr/bin/osascript -l JavaScript`) и **WebKit** (`WKWebView`) в стиле iOS 27 Liquid Glass, с едиными кнопками **«УСТАНОВИТЬ»**, **«ВОССТАНОВИТЬ»** и **«Выбрать…»**.
+- **Python 3 больше не нужен:** графический интерфейс и логика установки реализованы на встроенном macOS **JXA** (`/usr/bin/osascript -l JavaScript`) с максимально простыми и надёжными системными диалогами Cocoa (`NSAlert` + `NSOpenPanel`) и кнопками **«УСТАНОВИТЬ»**, **«ВОССТАНОВИТЬ»** и **«Выбрать…»** — без веб-движков и сторонних зависимостей, чтобы исключить сбои на любых Intel и Apple Silicon Mac.
 - Встроенный `runtime/node` (в архивах `Patch-RU`) автоматически очищается от атрибута `com.apple.quarantine` перед сборкой `app.asar`.
 
 ## Подготовка и права
@@ -30,7 +30,7 @@
 Автотест [`tests/macos_smoke.py`](../tests/macos_smoke.py) успешно пройден на **Apple Silicon (`macos-15`)** и **Intel (`macos-15-intel`)** поверх оригинальных `Antigravity.dmg` (`2.37.0`):
 
 - **Установка, повтор, смена вариантов и откат:** `Patch`, повтор `Patch`, переход `Patch` → `Patch-RU`, повтор `Patch-RU`, переход `Patch-RU` → `Patch`, проверка блокировки при отсутствии прав на запись и полный откат — всё пройдено.
-- **Графический интерфейс `WKWebView`:** окно `macos/gui.js` + `macos/ui.html` (`1320x952` retina canvas) запускается, отрисовывает сцену Liquid Glass и корректно взаимодействует с `core.js`.
+- **Графический интерфейс `NSAlert`:** системный диалог `macos/gui.js` создаёт нативные кнопки (`УСТАНОВИТЬ`, `ВОССТАНОВИТЬ`, `Выбрать…`, `Закрыть`) и корректно получает статус от `core.js`.
 - **Запуск приложения и `language_server`:** ad-hoc подписанный `language_server` и модифицированный `Antigravity.app` (главный процесс, Helper-процессы GPU/Utility/Renderer и sidecar `language_server`) отработали 20 секунд без сбоев и без записей в `~/Library/Logs/DiagnosticReports`.
 - **URL-схема авторизации и Keychain:** в `Info.plist` сохраняется схема `antigravity://`, `LaunchServices` (`lsregister`) регистрирует `com.google.antigravity` и обработчик `antigravity://`, а изолированный тестовый `login.keychain-db` открывается без сбоев при старте. При этом требование подписи меняется с сертификата Google (`EQHXZ8M8AV`) на локальный `cdhash`, поэтому на реальной системе старые записи `Antigravity Safe Storage` в Keychain или авторизация могут потребовать повторного разрешения.
 - **Восстановление подписи Google:** после отката по контрольным суммам бандл полностью совпадает с оригиналом, проходит `codesign --verify --deep --strict`, имеет `TeamIdentifier=EQHXZ8M8AV` и принимается Gatekeeper (`spctl --assess`: `accepted`, `source=Notarized Developer ID`).

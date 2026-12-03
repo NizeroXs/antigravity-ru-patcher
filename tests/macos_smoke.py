@@ -73,9 +73,8 @@ def stage_kit(repo, dest_dir, mode):
     os.chmod(dest_dir / 'УСТАНОВИТЬ.command', 0o755)
     m = dest_dir / 'macos'
     m.mkdir(exist_ok=True)
-    for f in ('core.js', 'gui.js', 'ui.html', 'README.md'):
+    for f in ('core.js', 'gui.js', 'README.md'):
         shutil.copy2(repo / 'macos' / f, m / f)
-    shutil.copy2(repo / 'assets' / 'oled-planet.jpg', m / 'oled-planet.jpg')
     (m / 'mode.txt').write_text(mode + '\n', encoding='utf-8')
     if mode == 'full':
         shutil.copytree(repo / 'localization', dest_dir / 'localization')
@@ -199,11 +198,10 @@ def main():
         finally:
             os.chmod(ro_parent, 0o755)
 
-        # 5. WKWebView Liquid Glass GUI bridge smoke check
+        # 5. Native Cocoa NSAlert GUI smoke check
         gui_smoke = root / 'gui-smoke.json'
         apps_dir = iso_home / 'Applications'
         apps_dir.mkdir(exist_ok=True)
-        # Put a lightweight symlink? No, resolveApp rejects symlinks; let's verify gui.js handles status + WKWebView cleanly
         gui_env = env.copy()
         gui_env['AGY_GUI_SMOKE_OUT'] = str(gui_smoke)
         try:
@@ -214,18 +212,10 @@ def main():
             ], env=gui_env, timeout=45)
             assert gui_smoke.is_file(), f'gui_smoke.json was not written! stdout={gui_proc.stdout} stderr={gui_proc.stderr}'
             gui_info = json.loads(gui_smoke.read_text(encoding='utf-8'))
-            print('WKWebView Liquid Glass GUI smoke:', gui_info)
+            print('Native NSAlert GUI smoke:', gui_info)
             assert gui_info.get('ready') is True
-            assert gui_info.get('wallpaperReady') is True
-            dom = gui_info.get('dom') or {}
-            assert dom.get('width') == 1320 and dom.get('height') == 952
-            assert dom.get('install') == 'УСТАНОВИТЬ' and dom.get('restore') == 'ВОССТАНОВИТЬ'
-            inter = gui_info.get('interactive') or {}
-            assert inter.get('pathFocusOk') is True, f'pathBox focus failed: {gui_info}'
-            assert inter.get('installModalOpened') is True, f'installBtn click failed to open consentModal: {gui_info}'
-            assert inter.get('installModalClosed') is True, f'cancelConsent click failed to close consentModal: {gui_info}'
-            assert inter.get('oledBlackOk') is True, f'OLED black space pixel check failed: {gui_info}'
-            assert inter.get('planetColorOk') is True, f'Planet center pixel check failed: {gui_info}'
+            assert gui_info.get('ui') == 'native-nsalert'
+            assert gui_info.get('buttons') == ['УСТАНОВИТЬ', 'ВОССТАНОВИТЬ', 'Выбрать…', 'Закрыть'], gui_info
         except Exception as e:
             print('GUI SMOKE FAILURE DETAILS:', e)
             raise

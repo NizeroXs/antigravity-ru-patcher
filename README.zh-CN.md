@@ -23,7 +23,7 @@
 | macOS, Apple Silicon (M1–M4+) | `Antigravity-Patch-2.37.0-macOS-arm64-EXPERIMENTAL.zip` | `Antigravity-Patch-RU-2.37.0-macOS-arm64-EXPERIMENTAL.zip` |
 | macOS, Intel (x64) | `Antigravity-Patch-2.37.0-macOS-x64-EXPERIMENTAL.zip` | `Antigravity-Patch-RU-2.37.0-macOS-x64-EXPERIMENTAL.zip` |
 
-**Windows** 无需额外依赖；**macOS** **不再需要 Python 3**（使用系统内置的 JXA 与 WebKit `WKWebView`），但仍属于实验版本，会用本地 ad-hoc 签名替换 Google 签名，并在您确认后放宽库加载验证。所有平台的安装程序按钮均为俄语：**УСТАНОВИТЬ**（安装）、**ВОССТАНОВИТЬ**（恢复）、**Выбрать…**（选择）。
+**Windows** 无需额外依赖；**macOS** **不再需要 Python 3**（使用系统内置 JXA 与简洁可靠的原生 Cocoa `NSAlert` 对话框），但仍属于实验版本，会用本地 ad-hoc 签名替换 Google 签名，并在您确认后放宽库加载验证。所有平台的安装程序按钮均为俄语：**УСТАНОВИТЬ**（安装）、**ВОССТАНОВИТЬ**（恢复）、**Выбрать…**（选择）。
 
 ## 安装步骤
 
@@ -46,7 +46,7 @@ Google 并不支持中国大陆、俄罗斯和白俄罗斯等地区。VPN 和补
 
 - 仅支持 **Antigravity App 2.37.0**（会校验版本与哈希值，不匹配时安全中止；软件更新后需等待对应新版补丁）。
 - **Windows 11/10 x64：** 已实际验证两种版本安装、重复安装、版本切换、回滚、无写入权限拦截、按钮点击以及俄语翻译（含界面、对话框、配额和**模型组配额提示信息**）。安装脚本保留对 Windows 8/8.1 的 PowerShell 4.0 / WPF 兼容性（但 Antigravity 本体要求 Windows 10/11，不支持 Windows 7）。
-- **macOS（所有 Apple Silicon 与 Intel Mac，实验版）：** **无需 Python 3**。若 `/Applications` 为只读，请将 `Antigravity.app` 移至 `~/Applications`。已在 GitHub Actions（`macos-15` Apple Silicon 和 `macos-15-intel` x64）中验证：安装、重复安装、跨版本切换、回滚并恢复 Google 签名（`codesign --verify --deep --strict` 与 `spctl --assess` `Notarized Developer ID`）、`WKWebView` 界面焦点/点击、`Antigravity` 与 `language_server` 连续运行 20 秒无崩溃、`antigravity://` 注册及独立 Keychain。因 ad-hoc 签名改变了 `cdhash`，现有 Keychain 条目可能会重新请求授权；macOS 上的人工交互式 Google OAuth 登录尚未测试。详情见 [macos/README.md](macos/README.md)。
+- **macOS（所有 Apple Silicon 与 Intel Mac，实验版）：** **无需 Python 3**。若 `/Applications` 为只读，请将 `Antigravity.app` 移至 `~/Applications`。已在 GitHub Actions（`macos-15` Apple Silicon 和 `macos-15-intel` x64）中验证：安装、重复安装、跨版本切换、回滚并恢复 Google 签名（`codesign --verify --deep --strict` 与 `spctl --assess` `Notarized Developer ID`）、原生 `NSAlert` 界面按钮、`Antigravity` 与 `language_server` 连续运行 20 秒无崩溃、`antigravity://` 注册及独立 Keychain。因 ad-hoc 签名改变了 `cdhash`，现有 Keychain 条目可能会重新请求授权；macOS 上的人工交互式 Google OAuth 登录尚未测试。详情见 [macos/README.md](macos/README.md)。
 
 ## 工作原理
 
