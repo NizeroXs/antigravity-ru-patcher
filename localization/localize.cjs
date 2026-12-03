@@ -48,6 +48,27 @@ function build(bytes) {
     locale.text = text;
     locale.valueMaps.localTimeUnit = {ms:'мс',s:'с',m:'мин',h:'ч',d:'дн.',w:'нед.',mo:'мес.',y:'г.'};
     locale.valueMaps.localPermission = {Default:'По умолчанию',Auto:'Авто',Turbo:'Турбо','Request Review':'С подтверждением'};
+    locale.valueMaps.localLimitType = {'weekly limit':'недельного лимита','5-hour limit':'5-часового лимита','daily limit':'дневного лимита'};
+    locale.valueMaps.localLimitAccusative = {'weekly limit':'недельный лимит','5-hour limit':'5-часовой лимит','daily limit':'дневной лимит'};
+    locale.valueRules = {
+        ...locale.valueRules,
+        localCompactWindow: [
+            {pattern:'^(\\d+)h$', flags:'i', template:'{1}-часовой'},
+            {pattern:'^(\\d+)d$', flags:'i', template:'{1}-дневный'},
+            {pattern:'^(\\d+)m$', flags:'i', template:'{1}-минутный'},
+            {pattern:'^(\\d+)s$', flags:'i', template:'{1}-секундный'},
+        ],
+        quotaModelNames: [
+            {pattern:'\\bOrchestrator\\b', flags:'g', template:'Оркестратор'},
+            {pattern:'\\(Thinking\\)', flags:'gi', template:'(с рассуждениями)'},
+            {pattern:'\\(Extra[- ]High\\)', flags:'gi', template:'(Экстра)'},
+            {pattern:'\\(Max(?:imum)?\\)', flags:'gi', template:'(Максимальный)'},
+            {pattern:'\\(High\\)', flags:'gi', template:'(Высокий)'},
+            {pattern:'\\(Medium\\)', flags:'gi', template:'(Средний)'},
+            {pattern:'\\(Low\\)', flags:'gi', template:'(Низкий)'},
+            {pattern:'\\(Minimal\\)', flags:'gi', template:'(Минимальный)'},
+        ],
+    };
     locale.patterns.unshift(
         {id:'homeGreeting235', pattern:"^Good to see you, (.+?)[.!] What[’']s next\\?$", template:'Рады вас видеть, {1}. Чем займёмся?'},
         {id:'homeBuild235', pattern:'^Hey (.+?), what should we build today\\?$', template:'Привет, {1}! Что сегодня создадим?'},
@@ -56,7 +77,23 @@ function build(bytes) {
         {id:'relativeTime235', pattern:'^(\\d+(?:\\.\\d+)?)(ms|s|m|h|d|w|mo|y) ago$', template:'{1} {2} назад', replace:{2:'localTimeUnit'}},
         {id:'workDuration235', pattern:'^Worked for (\\d+(?:\\.\\d+)?)(ms|s|m|h|d|w|mo|y)$', template:'Время работы: {1} {2}', replace:{2:'localTimeUnit'}},
         {id:'chatTurn235', pattern:'^Turn (\\d+) of (\\d+)$', template:'Ход {1} из {2}'},
-        {id:'permissionSelector235', pattern:'^Agent permissions preset selector, current: (Default|Auto|Turbo|Request Review)$', template:'Выбор профиля разрешений агента. Текущий: {1}', replace:{1:'localPermission'}}
+        {id:'permissionSelector235', pattern:'^Agent permissions preset selector, current: (Default|Auto|Turbo|Request Review)$', template:'Выбор профиля разрешений агента. Текущий: {1}', replace:{1:'localPermission'}},
+        {id:'modelsGroupDynamic237', pattern:'^Models (?:within|in) this group(?:\\s*[:：]\\s*|\\s+)(.+)$', flags:'i', template:'Модели в этой группе: {1}', replace:{1:'quotaModelNames'}},
+        {id:'sharedWithQuota237', pattern:'^Shared with:\\s*(.+)$', flags:'i', template:'Общая квота с: {1}', replace:{1:'quotaModelNames'}},
+        {id:'weeklyLimitResets237', pattern:'^Weekly limit,\\s*resets in (.+)$', flags:'i', template:'Недельный лимит, сброс через {1}', replace:{1:'compactDuration'}},
+        {id:'dailyLimitResets237', pattern:'^Daily limit,\\s*resets in (.+)$', flags:'i', template:'Дневной лимит, сброс через {1}', replace:{1:'compactDuration'}},
+        {id:'windowLimitResets237', pattern:'^(\\d+[smhd]) limit,\\s*resets in (.+)$', flags:'i', template:'{1} лимит, сброс через {2}', replace:{1:'localCompactWindow', 2:'compactDuration'}},
+        {id:'windowLimitOnly237', pattern:'^(\\d+[smhd]) limit$', flags:'i', template:'{1} лимит', replace:{1:'localCompactWindow'}},
+        {id:'groupResetsIn237', pattern:'^(.+?),\\s*resets in ((?:\\d+[dhm]\\s*)+|<1m)$', flags:'i', template:'{1}, сброс через {2}', replace:{1:'quotaModelNames', 2:'compactDuration'}},
+        {id:'quotaRefreshFlex237', pattern:'^You have used some of your (weekly limit|5-hour limit|daily limit)[,.]\\s*it will fully refresh in (.+?)\\.?$', flags:'i', template:'Вы использовали часть {1}; он полностью восстановится через {2}.', replace:{1:'localLimitType', 2:'timeParts'}},
+        {id:'quotaHitShort237', pattern:'^You have hit your (weekly limit|5-hour limit|daily limit)[,.]\\s*it refreshes in (.+?)\\.?$', flags:'i', template:'Вы исчерпали {1}. Он обновится через {2}.', replace:{1:'localLimitAccusative', 2:'timeParts'}},
+        {id:'noQuotaUsed237', pattern:'^No quota used\\.\\s*Limit refreshes (\\d+) hours? after your first prompt\\.?$', flags:'i', template:'Квота не израсходована. Лимит обновится через {1} ч после первого запроса.'},
+        {id:'modelRetryFull237', pattern:'^Model unavailable, retrying in (\\d+)s \\(attempt (\\d+)/(\\d+)\\)$', flags:'i', template:'Модель недоступна, повторная попытка через {1} с (попытка {2} из {3})'},
+        {id:'modelRetryTime237', pattern:'^Model unavailable, retrying in (\\d+)s$', flags:'i', template:'Модель недоступна, повторная попытка через {1} с'},
+        {id:'modelRetryAttempt237', pattern:'^Model unavailable, retrying \\(attempt (\\d+)/(\\d+)\\)$', flags:'i', template:'Модель недоступна, повторная попытка (попытка {1} из {2})'},
+        {id:'xHoursFixed237', pattern:'^(\\d+) hours?$', flags:'i', templates:{one:'{1} час', few:'{1} часа', many:'{1} часов', other:'{1} часов'}},
+        {id:'xDaysFixed237', pattern:'^(\\d+) days?$', flags:'i', templates:{one:'{1} день', few:'{1} дня', many:'{1} дней', other:'{1} дней'}},
+        {id:'xWeeksFixed237', pattern:'^(\\d+) weeks?$', flags:'i', templates:{one:'{1} неделя', few:'{1} недели', many:'{1} недель', other:'{1} недель'}}
     );
 
     let engine = fs.readFileSync(path.join(__dirname,'upstream/engine.jsfrag'), 'utf8');
@@ -83,6 +120,7 @@ const agEffortContexts = [
     '[data-testid="model-selector-orchestrator-model"]',
     '[data-testid="orchestrator-picker-row"]',
     '[data-testid="orchestrator-picker-effort"]',
+    '[data-testid="model-selector-effort-option"]',
     '[id^="orchestrator-picker-value-"]',
 ].join(',');
 
@@ -91,10 +129,12 @@ function agContextualModelLabel(value, element) {
     if (badge) return badge;
     if (typeof value !== 'string' || !element?.closest(agEffortContexts)) return null;
     const original = value.trim();
+    if (agLookup(original) && !/^(?:Select model, current:|Model:)\\s*/i.test(original) &&
+        !/^Orchestrator$/i.test(original)) return null;
     const localized = original.replace(
         /(^|[\\s(])(extra(?:[ -]+high)?|xhigh|maximum|max|minimal|medium|high|low)(?:[ \\t]+thinking)?(?=\\)?(?:[ \\t]*(?:·|,|$)))/gi,
         (whole, prefix, level) => prefix + (agEffortLabels[level.toLowerCase().replace(/[ -]+/g, ' ')] ?? level),
-    ).replace(/(^|: )Orchestrator(?=\\s|$)/i, '$1Оркестратор');
+    ).replace(/^(Select model, current:\\s*|Model:\\s*)?Orchestrator(?=\\s*(?:·|$|\\())/i, '$1Оркестратор');
     if (localized === original) return null;
     return localized.replace(/^Select model, current: /i, 'Выбрать модель, текущая: ')
         .replace(/^Model: /i, 'Модель: ');
@@ -113,8 +153,10 @@ function translateString(value, element) {
     }`);
     engine = replaceAnchor(engine, 'translateString(root.nodeValue);', 'translateString(root.nodeValue, root.parentElement);');
     engine = replaceAnchor(engine, 'translateString(node.nodeValue);', 'translateString(node.nodeValue, node.parentElement);');
+    engine = replaceAnchor(engine, '    if (split && agText.has(split.core)) {', '    if (split && (agLookup(agNormalizeInline(split.core)) || agMatchPattern(agNormalizeInline(split.core)))) {');
+    engine = replaceAnchor(engine, '        const translated = agText.get(split.core);', '        const splitCore = agNormalizeInline(split.core);\n        const translated = agLookup(splitCore) || (() => { const m = agMatchPattern(splitCore); return m ? agFormat(agSelectTemplate(m.rule, m.match), m.match, m.rule) : null; })();');
     engine = replaceAnchor(engine, '    return !isSentenceFragment(node);', `    if (parent.closest(agControlSelector) && /^Worked for \\d+(?:\\.\\d+)?(?:ms|s|m|h|d|w|mo|y)$/.test(trimmed)) return true;
-    if (trimmed === 'Select Environment' && parent.closest('[role="tooltip"]')) return true;
+    if (parent.closest('[role="tooltip"]') && (trimmed === 'Select Environment' || /^Models (?:within|in) this group:?$/i.test(trimmed))) return true;
     if (trimmed === 'From settings' && parent.closest('[data-testid="permissions-default-tag"]')) return true;
     return !isSentenceFragment(node);`);
     const core = `(() => {\n'use strict';\nif (globalThis.__antigravityLocalRu) return;\nglobalThis.__antigravityLocalRu = true;\n${engine}\n})();`;

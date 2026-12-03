@@ -1,6 +1,11 @@
 name: Linux installer smoke test
 on:
   push:
+    paths:
+      - 'linux/**'
+      - 'localization/**'
+      - 'tests/linux_smoke.py'
+      - '.github/workflows/linux.yml'
   workflow_dispatch:
 jobs:
   smoke:
@@ -23,7 +28,7 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y python3-tk
+          sudo apt-get install -y python3-tk xvfb
           npm ci --prefix localization
       - name: Download original Antigravity
         run: |
@@ -31,5 +36,5 @@ jobs:
           echo '${{ matrix.archive_hash }}  '"$RUNNER_TEMP/antigravity.tar.gz" | sha256sum --check
           mkdir "$RUNNER_TEMP/app"
           tar -xzf "$RUNNER_TEMP/antigravity.tar.gz" -C "$RUNNER_TEMP/app" --strip-components=1
-      - name: Run install and restore against isolated copy
-        run: python3 tests/linux_smoke.py "$RUNNER_TEMP/app"
+      - name: Run install, restore, UI and launcher smoke checks under Xvfb
+        run: xvfb-run -a -s "-screen 0 1280x800x24" python3 tests/linux_smoke.py "$RUNNER_TEMP/app"

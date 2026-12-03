@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Antigravity 2.37.0 — Liquid Glass</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body {
+    width: 660px; height: 476px; overflow: hidden; background: transparent;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", sans-serif;
+    color: #fff;
+  }
+  .scene { position: relative; width: 660px; height: 476px; }
+  #glassCanvas { position: absolute; inset: 0; width: 660px; height: 476px; pointer-events: none; }
+  .content { position: absolute; left: 36px; top: 36px; width: 588px; height: 404px; padding: 22px 22px 20px; }
+  .header { display: flex; align-items: flex-start; gap: 14px; height: 54px; }
+  .app-icon {
+    width: 44px; height: 44px; border-radius: 14px; margin-top: 2px; flex: 0 0 44px;
+    background: linear-gradient(135deg, rgba(41,151,255,0.85), rgba(94,92,230,0.85) 55%, rgba(191,90,242,0.85));
+    border: 1px solid rgba(255,255,255,0.42);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 16.5px; letter-spacing: 0.4px;
+    box-shadow: inset 0 1px 1px rgba(255,255,255,0.5), 0 6px 16px rgba(10,132,255,0.32);
+  }
+  .title-col { flex: 1; min-width: 0; }
+  .title-row { display: flex; align-items: center; gap: 9px; flex-wrap: nowrap; }
+  .title { font-size: 20px; font-weight: 600; letter-spacing: -0.2px; color: rgba(255,255,255,0.97); }
+  .badge {
+    font-size: 11px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
+    background: rgba(10,132,255,0.24); border: 1px solid rgba(100,210,255,0.48);
+    color: #e8f4ff; white-space: nowrap;
+  }
+  .badge-exp {
+    font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+    background: rgba(255,159,10,0.22); border: 1px solid rgba(255,180,60,0.45);
+    color: #ffe3b3; white-space: nowrap;
+  }
+  .subtitle { font-size: 12px; color: rgba(220,232,255,0.74); margin-top: 4px; }
+  .close-btn {
+    width: 32px; height: 32px; border-radius: 50%; border: none; background: transparent;
+    color: rgba(255,255,255,0.92); font-size: 13px; font-weight: 600; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .path-row {
+    margin-top: 22px; height: 58px; display: flex; align-items: center; padding: 0 11px 0 16px; gap: 10px;
+  }
+  .path-meta { flex: 1; min-width: 0; }
+  .path-lbl { font-size: 10px; font-weight: 700; letter-spacing: 0.4px; color: rgba(184,212,255,0.62); }
+  .path-val {
+    width: 100%; background: transparent; border: none; outline: none;
+    color: rgba(255,255,255,0.96); font-size: 12.5px; margin-top: 2px;
+    -webkit-user-select: text; user-select: text; font-family: inherit;
+  }
+  .pill-mini {
+    width: 106px; height: 36px; border: none; background: transparent; color: #fff;
+    font-size: 12.5px; font-weight: 600; cursor: pointer; border-radius: 18px;
+  }
+  .actions { margin-top: 26px; display: flex; gap: 16px; height: 52px; }
+  .pill-btn {
+    flex: 1; height: 52px; border: none; background: transparent; color: #fff;
+    font-size: 14.5px; font-weight: 700; letter-spacing: 0.3px; cursor: pointer; border-radius: 26px;
+    transition: transform 0.12s ease, opacity 0.15s ease;
+  }
+  .pill-btn:active { transform: scale(0.985); }
+  .pill-btn:disabled, .pill-mini:disabled { opacity: 0.58; cursor: default; }
+  .status-box { margin-top: 22px; height: 68px; padding: 11px 16px; display: flex; flex-direction: column; justify-content: center; }
+  .status-line { display: flex; align-items: flex-start; gap: 10px; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; margin-top: 4px; flex: 0 0 9px; background: #30d158; }
+  .status-text { font-size: 12.2px; line-height: 1.38; color: rgba(255,255,255,0.92); overflow: hidden; }
+  .progress { height: 4px; margin-top: 7px; border-radius: 2px; background: rgba(255,255,255,0.16); overflow: hidden; display: none; }
+  .progress.active { display: block; }
+  .progress-bar { width: 42%; height: 100%; background: linear-gradient(90deg, #5ac8fa, #fff, #5ac8fa); border-radius: 2px; animation: slide 1.1s infinite ease-in-out; }
+  @keyframes slide { 0% { transform: translateX(-110%); } 100% { transform: translateX(260%); } }
+  .footer-hint {
+    position: absolute; left: 22px; right: 22px; bottom: 18px; text-align: center;
+    font-size: 11px; color: rgba(221,245,255,0.72);
+  }
+  .consent-overlay {
+    position: absolute; inset: 36px; border-radius: 30px;
+    background: rgba(8,12,24,0.84); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+    border: 1px solid rgba(255,255,255,0.34);
+    padding: 28px 30px; display: none; flex-direction: column; justify-content: space-between;
+    z-index: 10;
+  }
+  .consent-overlay.visible { display: flex; }
+  .consent-title { font-size: 18px; font-weight: 700; color: #fff; margin-bottom: 10px; }
+  .consent-body { font-size: 13px; line-height: 1.5; color: rgba(235,243,255,0.92); }
+  .consent-body code { background: rgba(255,255,255,0.12); padding: 2px 6px; border-radius: 6px; font-size: 12px; }
+  .consent-btns { display: flex; gap: 14px; }
+  .consent-btn {
+    flex: 1; height: 46px; border-radius: 23px; border: 1px solid rgba(255,255,255,0.36);
+    font-size: 14px; font-weight: 600; color: #fff; cursor: pointer;
+    background: rgba(255,255,255,0.12);
+  }
+  .consent-btn.primary {
+    background: linear-gradient(180deg, rgba(45,155,255,0.88), rgba(10,120,245,0.82));
+    border-color: rgba(170,225,255,0.72);
+  }
+</style>
+</head>
+<body>
+<div class="scene">
+  <canvas id="glassCanvas" width="1320" height="952"></canvas>
+  <div class="content">
+    <div class="header">
+      <div class="app-icon">AG</div>
+      <div class="title-col">
+        <div class="title-row">
+          <span class="title">Antigravity 2.37.0</span>
+          <span class="badge" id="modeBadge">Патч + Русификатор</span>
+          <span class="badge-exp">EXPERIMENTAL</span>
+        </div>
+        <div class="subtitle" id="subHint">macOS · Создаётся полная резервная копия для отката</div>
+      </div>
+      <button class="close-btn" id="closeBtn" title="Закрыть">✕</button>
+    </div>
+
+    <div class="path-row">
+      <div class="path-meta">
+        <div class="path-lbl">ПУТЬ К ANTIGRAVITY.APP</div>
+        <input class="path-val" id="pathBox" type="text" value="/Applications/Antigravity.app">
+      </div>
+      <button class="pill-mini" id="browseBtn">Выбрать…</button>
+    </div>
+
+    <div class="actions">
+      <button class="pill-btn" id="installBtn">УСТАНОВИТЬ</button>
+      <button class="pill-btn" id="restoreBtn">ВОССТАНОВИТЬ</button>
+    </div>
+
+    <div class="status-box">
+      <div class="status-line">
+        <span class="dot" id="statusDot"></span>
+        <span class="status-text" id="statusText">Поиск Antigravity.app…</span>
+      </div>
+      <div class="progress" id="busyBar"><div class="progress-bar"></div></div>
+    </div>
+
+    <div class="footer-hint">Заменяется подпись Google на ad-hoc · VPN может потребоваться для входа</div>
+  </div>
+
+  <div class="consent-overlay" id="consentModal">
+    <div>
+      <div class="consent-title">Изменение подписи и прав macOS</div>
+      <div class="consent-body">
+        Для запуска модифицированной Antigravity.app установщик:
+        <br><br>
+        • Сохранит полную резервную копию оригинала для отката кнопкой «ВОССТАНОВИТЬ».<br>
+        • Заменит подпись разработчика Google локальной ad-hoc подписью (<code>-</code>).<br>
+        • Добавит исключение <code>com.apple.security.cs.disable-library-validation</code> главному приложению (ослабляет проверку загружаемых библиотек).
+        <br><br>
+        Доступ к старым записям Keychain и вход в аккаунт могут потребовать повторного подтверждения. Продолжить установку?
+      </div>
+    </div>
+    <div class="consent-btns">
+      <button class="consent-btn" id="cancelConsent">Отмена</button>
+      <button class="consent-btn primary" id="confirmConsent">Продолжить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  const S = 2, W = 660, H = 476, PW = W * S, PH = H * S;
+  const canvas = document.getElementById('glassCanvas');
+  const ctx = canvas.getContext('2d');
+  let hoveredBtn = null;
+
+  function clamp01(v) { return v < 0 ? 0 : (v > 1 ? 1 : v); }
+  function smoothstep(e0, e1, x) { const t = clamp01((x - e0) / (e1 - e0)); return t * t * (3 - 2 * t); }
+  function sdBox(px, py, cx, cy, hw, hh, r) {
+    const qx = Math.abs(px - cx) - hw + r, qy = Math.abs(py - cy) - hh + r;
+    const mx = qx > 0 ? qx : 0, my = qy > 0 ? qy : 0;
+    const inn = Math.min(Math.max(qx, qy), 0);
+    return Math.hypot(mx, my) + inn - r;
+  }
+  function boxNormal(px, py, cx, cy, hw, hh, r) {
+    const eps = 0.75;
+    const dx = sdBox(px + eps, py, cx, cy, hw, hh, r) - sdBox(px - eps, py, cx, cy, hw, hh, r);
+    const dy = sdBox(px, py + eps, cx, cy, hw, hh, r) - sdBox(px, py - eps, cx, cy, hw, hh, r);
+    const len = Math.hypot(dx, dy) || 1;
+    return [dx / len, dy / len];
+  }
+
+  // Precompute wallpaper + blurred layer once
+  const rawBg = new Float32Array(PW * PH * 3);
+  for (let y = 0; y < PH; y++) {
+    const v = y / PH;
+    for (let x = 0; x < PW; x++) {
+      const u = x / PW;
+      const vig = 1 - 0.35 * ((u - 0.5) ** 2 * 1.6 + (v - 0.5) ** 2 * 1.6);
+      let r = (8 + 6 * u) * vig, g = (11 + 10 * (1 - v)) * vig, b = (24 + 18 * (1 - v) + 8 * u) * vig;
+      const o1 = Math.exp(-(((u - 0.20) ** 2) * 1.3 + ((v - 0.22) ** 2) * 1.6) * 9.0);
+      r += 14 * o1; g += 128 * o1; b += 235 * o1;
+      const o2 = Math.exp(-(((u - 0.78) ** 2) * 1.2 + ((v - 0.24) ** 2) * 1.5) * 8.0);
+      r += 92 * o2; g += 68 * o2; b += 232 * o2;
+      const o3 = Math.exp(-(((u - 0.80) ** 2) * 1.2 + ((v - 0.76) ** 2) * 1.5) * 8.5);
+      r += 210 * o3; g += 54 * o3; b += 178 * o3;
+      const o4 = Math.exp(-(((u - 0.22) ** 2) * 1.3 + ((v - 0.78) ** 2) * 1.6) * 8.5);
+      r += 14 * o4; g += 188 * o4; b += 196 * o4;
+      const w1 = v - (0.53 + 0.16 * Math.sin(u * 5.2 - 0.8));
+      const rib1 = Math.exp(-w1 * w1 * 115.0);
+      r += 34 * rib1; g += 135 * rib1; b += 220 * rib1;
+      const w2 = v - (0.37 - 0.14 * Math.cos(u * 4.4 + 0.4));
+      const rib2 = Math.exp(-w2 * w2 * 135.0);
+      r += 150 * rib2; g += 72 * rib2; b += 225 * rib2;
+      const idx = (y * PW + x) * 3;
+      rawBg[idx] = Math.min(238, r); rawBg[idx + 1] = Math.min(238, g); rawBg[idx + 2] = Math.min(248, b);
+    }
+  }
+
+  function blurLayer(src, rad) {
+    let a = new Float32Array(src), b = new Float32Array(src.length);
+    const inv = 1 / (rad * 2 + 1);
+    for (let pass = 0; pass < 3; pass++) {
+      for (let y = 0; y < PH; y++) {
+        const row = y * PW * 3; let sr = 0, sg = 0, sb = 0;
+        for (let i = -rad; i <= rad; i++) {
+          const cx = Math.max(0, Math.min(PW - 1, i)); const id = row + cx * 3;
+          sr += a[id]; sg += a[id + 1]; sb += a[id + 2];
+        }
+        for (let x = 0; x < PW; x++) {
+          const o = row + x * 3; b[o] = sr * inv; b[o + 1] = sg * inv; b[o + 2] = sb * inv;
+          const ia = row + Math.min(PW - 1, x + rad + 1) * 3;
+          const is = row + Math.max(0, x - rad) * 3;
+          sr += a[ia] - a[is]; sg += a[ia + 1] - a[is + 1]; sb += a[ia + 2] - a[is + 2];
+        }
+      }
+      const stride = PW * 3;
+      for (let x = 0; x < PW; x++) {
+        const col = x * 3; let sr = 0, sg = 0, sb = 0;
+        for (let i = -rad; i <= rad; i++) {
+          const cy = Math.max(0, Math.min(PH - 1, i)); const id = cy * stride + col;
+          sr += b[id]; sg += b[id + 1]; sb += b[id + 2];
+        }
+        for (let y = 0; y < PH; y++) {
+          const o = y * stride + col; a[o] = sr * inv; a[o + 1] = sg * inv; a[o + 2] = sb * inv;
+          const ia = Math.min(PH - 1, y + rad + 1) * stride + col;
+          const is = Math.max(0, y - rad) * stride + col;
+          sr += b[ia] - b[is]; sg += b[ia + 1] - b[is + 1]; sb += b[ia + 2] - b[is + 2];
+        }
+      }
+    }
+    return a;
+  }
+  const blurBg = blurLayer(rawBg, 28);
+
+  function sample(buf, x, y, c) {
+    const cx = Math.max(0, Math.min(PW - 1.001, x)), cy = Math.max(0, Math.min(PH - 1.001, y));
+    const x0 = cx | 0, y0 = cy | 0, fx = cx - x0, fy = cy - y0;
+    const i00 = (y0 * PW + x0) * 3 + c, i10 = i00 + 3, i01 = i00 + PW * 3, i11 = i01 + 3;
+    return (buf[i00] * (1 - fx) + buf[i10] * fx) * (1 - fy) + (buf[i01] * (1 - fx) + buf[i11] * fx) * fy;
+  }
+
+  function shadeGlass(x, y, d, nx, ny, vy, bevel, refract, chroma, tr, tg, tb, ta, boost) {
+    const edge = clamp01(1 + d / bevel), slope = Math.pow(edge, 2.05), disp = refract * slope, ch = chroma * Math.pow(edge, 1.45);
+    const sx = x - nx * disp, sy = y - ny * disp;
+    let rr = sample(blurBg, sx - nx * ch, sy - ny * ch, 0);
+    let gg = sample(blurBg, sx, sy, 1);
+    let bb = sample(blurBg, sx + nx * ch, sy + ny * ch, 2);
+    if (slope > 0.04) {
+      const crisp = 0.72 * slope;
+      rr = rr * (1 - crisp) + sample(rawBg, sx - nx * ch * 1.4, sy - ny * ch * 1.4, 0) * crisp;
+      gg = gg * (1 - crisp) + sample(rawBg, sx, sy, 1) * crisp;
+      bb = bb * (1 - crisp) + sample(rawBg, sx + nx * ch * 1.4, sy + ny * ch * 1.4, 2) * crisp;
+    }
+    const lum = 0.2126 * rr + 0.7152 * gg + 0.0722 * bb;
+    rr = lum + (rr - lum) * 1.48; gg = lum + (gg - lum) * 1.48; bb = lum + (bb - lum) * 1.48;
+    let gr = rr * (1 - ta) + tr * ta, gg2 = gg * (1 - ta) + tg * ta, gb = bb * (1 - ta) + tb * ta;
+    const dome = Math.pow(1 - vy, 2.5) * (0.09 + 0.06 * boost);
+    gr += 230 * dome; gg2 += 240 * dome; gb += 255 * dome;
+    const dirSpec = clamp01((-nx - ny) * 0.707), bounce = clamp01((nx + ny) * 0.707);
+    const rim = smoothstep(-2.1 * S, -0.25 * S, d);
+    const innerDark = smoothstep(-5 * S, -2 * S, d) * (1 - rim);
+    gr *= (1 - 0.24 * innerDark); gg2 *= (1 - 0.24 * innerDark); gb *= (1 - 0.24 * innerDark);
+    const rw = Math.min(0.94, rim * (0.16 + (0.76 + 0.14 * boost) * Math.pow(dirSpec, 1.35) + 0.38 * Math.pow(bounce, 1.65)));
+    gr = gr * (1 - rw) + (250 + 5 * nx) * rw; gg2 = gg2 * (1 - rw) + 252 * rw; gb = gb * (1 - rw) + (255 - 10 * ny) * rw;
+    const prism = smoothstep(-9 * S, -1.4 * S, d) * (1 - smoothstep(-1.3 * S, 0.2 * S, d));
+    gr += prism * (Math.max(0, nx) * 34 + Math.max(0, ny) * 16);
+    gb += prism * (Math.max(0, -nx) * 38 + Math.max(0, -ny) * 20);
+    gg2 += prism * Math.abs(nx) * 8;
+    return [gr, gg2, gb];
+  }
+
+  const baseImg = ctx.createImageData(PW, PH);
+  let cachedBaseData = null;
+  const pills = [
+    { id: 'installBtn', x: 58, y: 218, w: 264, h: 52, primary: true },
+    { id: 'restoreBtn', x: 338, y: 218, w: 264, h: 52, primary: false },
+    { id: 'browseBtn', x: 485, y: 145, w: 106, h: 36, primary: false },
+    { id: 'closeBtn', x: 570, y: 58, w: 32, h: 32, primary: false }
+  ];
+
+  function buildBaseScene() {
+    const out = baseImg.data;
+    const wCx = 330 * S, wCy = 238 * S, wHw = 312 * S, wHh = 220 * S, wR = 34 * S;
+    const cCx = 330 * S, cCy = 238 * S, cHw = 294 * S, cHh = 202 * S, cR = 30 * S;
+    const pCx = 330 * S, pCy = 163 * S, pHw = 272 * S, pHh = 29 * S, pR = 18 * S;
+    const sCx = 330 * S, sCy = 326 * S, sHw = 272 * S, sHh = 34 * S, sR = 18 * S;
+    for (let y = 0; y < PH; y++) {
+      for (let x = 0; x < PW; x++) {
+        const dw = sdBox(x, y, wCx, wCy, wHw, wHh, wR), pIdx = (y * PW + x) * 4;
+        if (dw > 18 * S) { out[pIdx] = out[pIdx + 1] = out[pIdx + 2] = out[pIdx + 3] = 0; continue; }
+        if (dw > 0.5) {
+          out[pIdx] = out[pIdx + 1] = out[pIdx + 2] = 0;
+          out[pIdx + 3] = Math.round(clamp01(Math.exp(-dw / (5.8 * S)) * 0.52) * 255);
+          continue;
+        }
+        const wm = clamp01(0.5 - dw), bIdx = (y * PW + x) * 3;
+        let r = rawBg[bIdx], g = rawBg[bIdx + 1], b = rawBg[bIdx + 2];
+        const dc = sdBox(x, y, cCx, cCy, cHw, cHh, cR);
+        if (dc > 0 && dc < 14 * S) { const cs = Math.exp(-dc / (5 * S)) * 0.46; r *= (1 - cs); g *= (1 - cs); b *= (1 - cs); }
+        if (dc < 0.6) {
+          const cm = clamp01(0.5 - dc), [nx, ny] = boxNormal(x, y, cCx, cCy, cHw, cHh, cR);
+          const vy = clamp01((y - (cCy - cHh)) / (2 * cHh));
+          const [gr, gg2, gb] = shadeGlass(x, y, dc, nx, ny, vy, 18 * S, 16 * S, 6.5 * S, 14, 18, 32, 0.54 + 0.10 * vy, 0);
+          r = r * (1 - cm) + gr * cm; g = g * (1 - cm) + gg2 * cm; b = b * (1 - cm) + gb * cm;
+        }
+        const dp = sdBox(x, y, pCx, pCy, pHw, pHh, pR), ds = sdBox(x, y, sCx, sCy, sHw, sHh, sR);
+        const dIn = Math.min(dp, ds);
+        if (dIn < 0.6) {
+          const m = clamp01(0.5 - dIn);
+          const [ix, iy, ihw, ihh, ir] = dp < ds ? [pCx, pCy, pHw, pHh, pR] : [sCx, sCy, sHw, sHh, sR];
+          const [nx, ny] = boxNormal(x, y, ix, iy, ihw, ihh, ir);
+          const ra = smoothstep(-1.5 * S, -0.1 * S, dIn) * (0.12 + 0.28 * Math.pow(clamp01((-nx - ny) * 0.35 + 0.5), 1.5));
+          const ir0 = (r * 0.64 + 8 * 0.36) * (1 - ra) + 235 * ra;
+          const ig0 = (g * 0.64 + 12 * 0.36) * (1 - ra) + 245 * ra;
+          const ib0 = (b * 0.64 + 24 * 0.36) * (1 - ra) + 255 * ra;
+          r = r * (1 - m) + ir0 * m; g = g * (1 - m) + ig0 * m; b = b * (1 - m) + ib0 * m;
+        }
+        out[pIdx] = Math.max(0, Math.min(255, Math.round(r)));
+        out[pIdx + 1] = Math.max(0, Math.min(255, Math.round(g)));
+        out[pIdx + 2] = Math.max(0, Math.min(255, Math.round(b)));
+        out[pIdx + 3] = Math.round(wm * 255);
+      }
+    }
+    ctx.putImageData(baseImg, 0, 0);
+    cachedBaseData = baseImg.data;
+  }
+
+  function renderPills(onlyIds) {
+    if (!cachedBaseData) buildBaseScene();
+    for (const p of pills) {
+      if (onlyIds && !onlyIds.has(p.id)) continue;
+      drawPill(p);
+    }
+  }
+
+  function drawPill(p) {
+    const px0 = Math.floor((p.x - 4) * S), py0 = Math.floor((p.y - 4) * S);
+    const px1 = Math.ceil((p.x + p.w + 4) * S), py1 = Math.ceil((p.y + p.h + 4) * S);
+    const cx = (p.x + p.w / 2) * S, cy = (p.y + p.h / 2) * S;
+    const hw = (p.w / 2 - 1) * S, hh = (p.h / 2 - 1) * S, rad = hh;
+    const hov = hoveredBtn === p.id;
+    const iw = px1 - px0, ih = py1 - py0;
+    const img = ctx.createImageData(iw, ih);
+    const dArr = img.data;
+    for (let ry = 0; ry < ih; ry++) {
+      const srcRow = ((py0 + ry) * PW + px0) * 4;
+      const dstRow = ry * iw * 4;
+      dArr.set(cachedBaseData.subarray(srcRow, srcRow + iw * 4), dstRow);
+    }
+    const bev = Math.min(13 * S, hh * 0.55);
+    for (let y = py0; y < py1; y++) {
+      for (let x = px0; x < px1; x++) {
+        const d = sdBox(x, y, cx, cy, hw, hh, rad);
+        if (d > 2.5 * S) continue;
+        const idx = ((y - py0) * iw + (x - px0)) * 4;
+        if (d > 0.5) {
+          const sh = Math.exp(-d / (1.8 * S)) * (p.primary ? 0.36 : 0.28);
+          dArr[idx] *= (1 - sh); dArr[idx + 1] *= (1 - sh); dArr[idx + 2] *= (1 - sh);
+          continue;
+        }
+        const m = clamp01(0.5 - d), [nx, ny] = boxNormal(x, y, cx, cy, hw, hh, rad);
+        const vy = clamp01((y - (cy - hh)) / (2 * hh));
+        const [gr, gg2, gb] = p.primary
+          ? shadeGlass(x, y, d, nx, ny, vy, bev, 11 * S, 5.5 * S, hov ? 36 : 18, hov ? 148 : 122, 252, hov ? 0.60 : 0.52, hov ? 1 : 0.45)
+          : shadeGlass(x, y, d, nx, ny, vy, bev, 10 * S, 4.8 * S, hov ? 48 : 24, hov ? 56 : 30, hov ? 82 : 50, hov ? 0.46 : 0.42, hov ? 0.75 : 0.25);
+        dArr[idx] = Math.max(0, Math.min(255, Math.round(dArr[idx] * (1 - m) + gr * m)));
+        dArr[idx + 1] = Math.max(0, Math.min(255, Math.round(dArr[idx + 1] * (1 - m) + gg2 * m)));
+        dArr[idx + 2] = Math.max(0, Math.min(255, Math.round(dArr[idx + 2] * (1 - m) + gb * m)));
+      }
+    }
+    ctx.putImageData(img, px0, py0);
+  }
+  buildBaseScene();
+  renderPills();
+
+  for (const id of ['installBtn', 'restoreBtn', 'browseBtn', 'closeBtn']) {
+    const el = document.getElementById(id);
+    el.addEventListener('mouseenter', () => {
+      const prev = hoveredBtn;
+      hoveredBtn = id;
+      const dirty = new Set([id]);
+      if (prev) dirty.add(prev);
+      renderPills(dirty);
+    });
+    el.addEventListener('mouseleave', () => {
+      const prev = hoveredBtn;
+      hoveredBtn = null;
+      if (prev) renderPills(new Set([prev]));
+    });
+  }
+
+  function post(msg) {
+    if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.bridge) {
+      window.webkit.messageHandlers.bridge.postMessage(JSON.stringify(msg));
+    }
+  }
+
+  window.setInstallerInit = function(cfg) {
+    document.getElementById('modeBadge').textContent = cfg.mode === 'full' ? 'Патч + Русификатор' : 'Только патч региона';
+    document.getElementById('subHint').textContent = cfg.mode === 'full'
+      ? 'macOS · Патч региона + перевод интерфейса (резервная копия сохраняется)'
+      : 'macOS · Только региональный патч (резервная копия сохраняется)';
+    if (cfg.app) document.getElementById('pathBox').value = cfg.app;
+    window.applyStatus(cfg);
+  };
+
+  window.applyStatus = function(res) {
+    const dot = document.getElementById('statusDot');
+    const txt = document.getElementById('statusText');
+    if (res.app) document.getElementById('pathBox').value = res.app;
+    dot.style.background = res.ok ? (res.writable === false ? '#ff9f0a' : '#30d158') : '#ff453a';
+    txt.textContent = res.text || '';
+  };
+
+  window.setBusy = function(busy, msg) {
+    for (const id of ['installBtn', 'restoreBtn', 'browseBtn', 'pathBox']) {
+      document.getElementById(id).disabled = busy;
+    }
+    document.getElementById('busyBar').classList.toggle('active', busy);
+    if (msg) {
+      document.getElementById('statusDot').style.background = '#64d2ff';
+      document.getElementById('statusText').textContent = msg;
+    }
+  };
+
+  document.getElementById('closeBtn').onclick = () => post({ cmd: 'close' });
+  document.getElementById('browseBtn').onclick = () => post({ cmd: 'browse' });
+  document.getElementById('installBtn').onclick = () => {
+    document.getElementById('consentModal').classList.add('visible');
+  };
+  document.getElementById('cancelConsent').onclick = () => {
+    document.getElementById('consentModal').classList.remove('visible');
+  };
+  document.getElementById('confirmConsent').onclick = () => {
+    document.getElementById('consentModal').classList.remove('visible');
+    window.setBusy(true, 'Подготовка резервной копии, патча и ad-hoc подписи…');
+    post({ cmd: 'install', app: document.getElementById('pathBox').value.trim() });
+  };
+  document.getElementById('restoreBtn').onclick = () => {
+    window.setBusy(true, 'Восстановление оригинальной Antigravity.app и подписи Google…');
+    post({ cmd: 'restore', app: document.getElementById('pathBox').value.trim() });
+  };
+  post({ cmd: 'ready' });
+})();
+</script>
+</body>
+</html>

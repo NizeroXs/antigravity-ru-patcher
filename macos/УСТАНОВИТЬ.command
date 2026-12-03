@@ -1,8 +1,12 @@
 #!/bin/zsh
 set -eu
-cd -- "${0:A:h}"
-if ! command -v python3 >/dev/null 2>&1; then
-  /usr/bin/osascript -e 'display dialog "Для экспериментального установщика нужен Python 3. Установите его и повторите попытку." buttons {"Закрыть"} default button 1 with icon caution'
-  exit 1
+KIT_DIR="${0:A:h}"
+if [ -d "${KIT_DIR}/macos" ]; then
+  PROJECT_DIR="${KIT_DIR}"
+else
+  PROJECT_DIR="${KIT_DIR:h}"
 fi
-exec python3 ./installer.py
+if [ -f "${PROJECT_DIR}/runtime/node" ]; then
+  /usr/bin/xattr -d com.apple.quarantine "${PROJECT_DIR}/runtime/node" 2>/dev/null || true
+fi
+exec /usr/bin/osascript -l JavaScript "${PROJECT_DIR}/macos/gui.js" --project "${PROJECT_DIR}"

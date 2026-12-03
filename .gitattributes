@@ -1,5 +1,10 @@
 localization/** -text
+*.ps1 -text
+*.vbs text eol=crlf
 *.sh text eol=lf
 *.py text eol=lf
 *.yml text eol=lf
 *.command text eol=lf
+*.js text eol=lf
+*.html text eol=lf
+*.png binary
