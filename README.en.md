@@ -15,7 +15,7 @@ This kit supports **Antigravity App 2.37.0 on Windows 10 and 11 x64, with experi
 
 ## Installation
 
-1. Open the [releases page](../../releases/latest).
+1. Open the [releases page](https://github.com/NizeroXs/antigravity-ru-patcher/releases/latest).
 2. Download the **patch-only** archive or the **patch and Russian translation** archive.
 3. Close Antigravity.
 4. Right-click the ZIP file and select **Extract All**.

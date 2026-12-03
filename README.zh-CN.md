@@ -12,7 +12,7 @@ Google 的 Antigravity 可用地区列表目前没有列出中国大陆、俄罗
 
 ## 安装
 
-1. 打开 [发布页面](../../releases/latest)。
+1. 打开 [发布页面](https://github.com/NizeroXs/antigravity-ru-patcher/releases/latest)。
 2. 根据操作系统选择对应文件，然后选择**仅地区补丁**或**地区补丁加俄语翻译**。请先阅读该版本的兼容性说明。
 3. 关闭 Antigravity。
 4. 解压下载的安装包，打开解压后的文件夹。

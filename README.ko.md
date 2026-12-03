@@ -8,7 +8,7 @@
 
 ## 설치
 
-1. [릴리스 페이지](../../releases/latest)를 엽니다.
+1. [릴리스 페이지](https://github.com/NizeroXs/antigravity-ru-patcher/releases/latest)를 엽니다.
 2. 운영체제에 맞는 파일을 고르고 **지역 패치만** 또는 **패치와 러시아어 번역** 중 선택합니다. 릴리스에 표시된 호환성을 확인합니다.
 3. Antigravity를 종료하고 다운로드한 압축 파일을 풉니다.
 4. 압축을 푼 폴더에서 설치 프로그램을 실행하고 설치 버튼을 누릅니다.

@@ -1,0 +1,34 @@
+name: macOS experimental patch verification
+on:
+  workflow_dispatch:
+jobs:
+  sign-and-restore:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15
+            arch: darwin-arm
+            archive_hash: ae8e90a64d9d983ed28fca5a8141f603a734148386957bf002e1bd18430a35c4
+          - runner: macos-15-intel
+            arch: darwin-x64
+            archive_hash: 74c0ccf99d1047a9bf7b6ac46e6317f943dcdb431c909387626cdb6e6472baf8
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24.21.0'
+      - name: Install build dependencies
+        run: |
+          npm ci --prefix localization
+          mkdir runtime
+          ln -s "$(command -v node)" runtime/node
+      - name: Download original Antigravity
+        run: |
+          curl --fail --location --retry 3 'https://storage.googleapis.com/antigravity-public/antigravity-hub/2.37.0-6712985268387840/${{ matrix.arch }}/Antigravity.dmg' -o "$RUNNER_TEMP/antigravity.dmg"
+          echo '${{ matrix.archive_hash }}  '"$RUNNER_TEMP/antigravity.dmg" | shasum -a 256 -c
+          mkdir "$RUNNER_TEMP/mount"
+          hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/mount" "$RUNNER_TEMP/antigravity.dmg"
+      - name: Test signing and restoring an isolated copy
+        run: python3 tests/macos_smoke.py "$RUNNER_TEMP/mount/Antigravity.app"

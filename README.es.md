@@ -8,7 +8,7 @@ Cuba, Rusia, Bielorrusia y otros países no figuran actualmente en la lista ofic
 
 ## Instalación
 
-1. Abre la [página de versiones](../../releases/latest).
+1. Abre la [página de versiones](https://github.com/NizeroXs/antigravity-ru-patcher/releases/latest).
 2. Elige el archivo para tu sistema operativo y la variante que prefieras: solo el parche o el parche con la traducción al ruso. Consulta la compatibilidad indicada en la versión.
 3. Cierra Antigravity y extrae el archivo descargado.
 4. Abre la carpeta extraída, inicia el instalador y pulsa el botón de instalación.

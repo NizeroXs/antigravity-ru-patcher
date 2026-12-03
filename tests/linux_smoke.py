@@ -24,6 +24,8 @@ with tempfile.TemporaryDirectory(prefix='antigravity-ci-') as name:
     os.symlink(shutil.which('node'), package / 'runtime/node')
     module.PACKAGE = package
     module.BACKUPS = root / 'backups'
+    original_server = module.sha256((app / 'resources/bin/language_server').read_bytes())
+    assert original_server in [pair[0] for pair in module.BUILDS.values()]
     module.apply_or_restore(app, 'region', False)
     module.apply_or_restore(app, 'region', False)
     module.apply_or_restore(app, 'region', True)
@@ -31,5 +33,5 @@ with tempfile.TemporaryDirectory(prefix='antigravity-ci-') as name:
     module.apply_or_restore(app, 'full', False)
     module.apply_or_restore(app, 'full', True)
     assert module.sha256((app / 'resources/app.asar').read_bytes()) == module.ASAR_ORIGINAL
-    assert module.sha256((app / 'resources/bin/language_server').read_bytes()) == module.BUILDS['x64'][0]
+    assert module.sha256((app / 'resources/bin/language_server').read_bytes()) == original_server
     print('Linux install, repeat, restore and translation passed')
