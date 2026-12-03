@@ -3,7 +3,4 @@ localization/** -text
 *.vbs text eol=crlf
 *.py text eol=lf
 *.yml text eol=lf
-*.command text eol=lf
-*.js text eol=lf
-*.html text eol=lf
 *.jpg binary

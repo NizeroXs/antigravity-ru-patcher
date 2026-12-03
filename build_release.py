@@ -1,6 +1,7 @@
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 import hashlib
+import os
 import shutil
 
 ROOT = Path(__file__).resolve().parent
@@ -8,6 +9,19 @@ DIST = ROOT / 'dist'
 RELEASES = DIST / 'releases'
 RELEASES.mkdir(parents=True, exist_ok=True)
 NODE_ROOT = ROOT.parent / 'work' / 'node-runtimes'
+
+
+def resolve_node_exe():
+    env_path = os.environ.get('NODE_WIN_X64_EXE')
+    if env_path and Path(env_path).is_file():
+        return Path(env_path)
+    local_node = NODE_ROOT / 'node-win-x64.exe'
+    if local_node.is_file():
+        return local_node
+    which_node = shutil.which('node')
+    if which_node and Path(which_node).is_file():
+        return Path(which_node)
+    raise RuntimeError(f'Missing Windows x64 Node binary (checked {local_node} and PATH)')
 
 
 def zipfile_info(name, executable):
@@ -62,18 +76,12 @@ def copy_with_crlf(src, dst, *, bom=False):
     dst.write_bytes(prefix + normalized.encode('utf-8'))
 
 
-def copy_with_lf(src, dst):
-    raw = src.read_bytes().decode('utf-8-sig')
-    normalized = raw.replace('\r\n', '\n')
-    dst.write_bytes(normalized.encode('utf-8'))
-
-
 def build_windows():
     win_readme = (
         'ПРОЧИТАЙ МЕНЯ!\n\n'
         '1. ЗАКРОЙ ANTIGRAVITY!\n'
         '2. ДВАЖДЫ НАЖМИ «УСТАНОВИТЬ.VBS»!\n'
-        '3. ЕСЛИ ПАПКА НЕ НАЙДЕНА АВТОМАТИЧЕСКИ, НАЖМИ «ВЫБРАТЬ…» И УКАЖИ ПАПКУ ANTIGRAVITY!\n'
+        '3. ПУТЬ К ANTIGRAVITY ОПРЕДЕЛЯЕТСЯ АВТОМАТИЧЕСКИ; ЕСЛИ ОН НЕ НАЙДЕН, ВЫБЕРИ ПАПКУ ВРУЧНУЮ!\n'
         '4. НАЖМИ «УСТАНОВИТЬ» И ДОЖДИСЬ СООБЩЕНИЯ «ГОТОВО»!\n\n'
         'ЧТОБЫ ВЕРНУТЬ ОРИГИНАЛ, ЗАПУСТИ «УСТАНОВИТЬ.VBS» СНОВА И НАЖМИ «ВОССТАНОВИТЬ»!\n'
         'ЭТОТ КОМПЛЕКТ ПРЕДНАЗНАЧЕН ДЛЯ ANTIGRAVITY 2.37.0 И WINDOWS 10 И 11 X64!\n\n'
@@ -96,67 +104,21 @@ def build_windows():
             copy_localization(stage)
             runtime = stage / 'runtime'
             runtime.mkdir(exist_ok=True)
-            node_exe = NODE_ROOT / 'node-win-x64.exe'
-            if not node_exe.is_file():
-                raise RuntimeError(f'Missing Windows Node binary: {node_exe}')
+            node_exe = resolve_node_exe()
             shutil.copy2(node_exe, runtime / 'node.exe')
             shutil.copy2(ROOT / 'licenses' / 'NODE-LICENSE.txt', runtime / 'LICENSE.txt')
         archive(stage, RELEASES / f'{name}.zip')
 
 
-def build_macos():
-    mac_readme = (
-        'ЭКСПЕРИМЕНТАЛЬНЫЙ УСТАНОВЩИК ДЛЯ ANTIGRAVITY 2.37.0!\n'
-        'ЗАКРОЙТЕ ANTIGRAVITY! РАСПАКУЙТЕ АРХИВ И ОТКРОЙТЕ УСТАНОВИТЬ.command!\n'
-        'ЕСЛИ GATEKEEPER БЛОКИРУЕТ ЗАПУСК, НАЖМИТЕ ПРАВОЙ КНОПКОЙ ПО УСТАНОВИТЬ.command -> ОТКРЫТЬ ИЛИ XATTR -DR COM.APPLE.QUARANTINE .\n'
-        'PYTHON 3 НЕ ТРЕБУЕТСЯ! В ОКНЕ НАЖМИТЕ «УСТАНОВИТЬ» И ПОДТВЕРДИТЕ ИЗМЕНЕНИЕ ПОДПИСИ!\n'
-        'ИЗМЕНЯЕТСЯ ПОДПИСЬ GOOGLE НА AD-HOC И ДОБАВЛЯЕТСЯ ИСКЛЮЧЕНИЕ LIBRARY VALIDATION!\n'
-        'ИНТЕРАКТИВНЫЙ ВХОД С АККАУНТОМ GOOGLE НЕ ПРОВЕРЯЛСЯ; KEYCHAIN МОЖЕТ ЗАПРАШИВАТЬ ДОСТУП!\n'
-        'ОТКАТ ДОСТУПЕН КНОПКОЙ «ВОССТАНОВИТЬ» В ЭТОМ ЖЕ УСТАНОВЩИКЕ!\n'
-    )
-    for arch in ('x64', 'arm64'):
-        for mode in ('region', 'full'):
-            suffix = 'Patch-RU' if mode == 'full' else 'Patch'
-            name = f'Antigravity-{suffix}-2.37.0-macOS-{arch}-EXPERIMENTAL'
-            stage = reset_stage(name)
-            macos = stage / 'macos'
-            macos.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(ROOT / 'LICENSE', stage / 'LICENSE.txt')
-            for filename in ('core.js', 'gui.js', 'README.md'):
-                copy_with_lf(ROOT / 'macos' / filename, macos / filename)
-            (macos / 'mode.txt').write_bytes((mode + '\n').encode('utf-8'))
-            copy_with_lf(ROOT / 'macos' / 'УСТАНОВИТЬ.command', stage / 'УСТАНОВИТЬ.command')
-            (stage / 'ПРОЧИТАЙ МЕНЯ!.txt').write_bytes(mac_readme.encode('utf-8'))
-            exec_names = {'УСТАНОВИТЬ.command', 'macos/core.js', 'macos/gui.js'}
-            if mode == 'full':
-                copy_localization(stage)
-                runtime = stage / 'runtime'
-                runtime.mkdir(exist_ok=True)
-                node_bin = NODE_ROOT / ('node-darwin-' + arch)
-                if not node_bin.is_file():
-                    raise RuntimeError(f'Missing macOS Node binary: {node_bin}')
-                shutil.copy2(node_bin, runtime / 'node')
-                shutil.copy2(ROOT / 'licenses' / 'NODE-LICENSE.txt', runtime / 'LICENSE.txt')
-                exec_names.add('runtime/node')
-            archive(stage, RELEASES / f'{name}.zip', exec_names)
-
-
-def write_sha256sums():
-    zips = sorted(RELEASES.glob('*.zip'), key=lambda p: p.name)
-    lines = []
-    for p in zips:
-        h = hashlib.sha256(p.read_bytes()).hexdigest()
-        lines.append(f'{h}  {p.name}\n')
-    (RELEASES / 'SHA256SUMS.txt').write_bytes(''.join(lines).encode('utf-8'))
-
-
 def main():
-    for old_zip in RELEASES.glob('*.zip'):
-        old_zip.unlink()
+    for old_file in RELEASES.iterdir():
+        if old_file.is_file():
+            old_file.unlink()
     build_windows()
-    build_macos()
-    write_sha256sums()
     print('Release files built in', RELEASES)
+    for zip_path in sorted(RELEASES.glob('*.zip'), key=lambda p: p.name):
+        digest = hashlib.sha256(zip_path.read_bytes()).hexdigest()
+        print(f'{digest}  {zip_path.name} ({zip_path.stat().st_size} bytes)')
 
 
 if __name__ == '__main__':

@@ -1,0 +1,104 @@
+name: Windows x64 Verification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  verify-windows-x64:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: localization/package-lock.json
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install localization dependencies
+        run: npm ci --prefix localization
+
+      - name: Verify PowerShell, VBS, and repository cleanliness
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if (Test-Path macos) { throw 'Discontinued macos directory still exists' }
+          if (Test-Path linux) { throw 'Discontinued linux directory still exists' }
+          if (Test-Path tests/macos_smoke.py) { throw 'Discontinued macos smoke test still exists' }
+
+          $ps1Path = (Resolve-Path 'installer/Install.ps1').Path
+          $ps1Bytes = [IO.File]::ReadAllBytes($ps1Path)
+          if ($ps1Bytes[0] -ne 0xEF -or $ps1Bytes[1] -ne 0xBB -or $ps1Bytes[2] -ne 0xBF) {
+            throw 'installer/Install.ps1 must have UTF-8 BOM'
+          }
+          $ps1Text = [IO.File]::ReadAllText($ps1Path, [Text.Encoding]::UTF8)
+          if ($ps1Text -notmatch "`r`n") { throw 'installer/Install.ps1 must use CRLF line endings' }
+          if ($ps1Text -match '::new\(') { throw 'installer/Install.ps1 must avoid PowerShell 5+ ::new() syntax' }
+          if ($ps1Text -match 'Get-FileHash') { throw 'installer/Install.ps1 must avoid Get-FileHash for PS 3.0 compatibility' }
+
+          $tokens = $null; $errors = $null
+          [void][System.Management.Automation.Language.Parser]::ParseFile($ps1Path, [ref]$tokens, [ref]$errors)
+          if ($errors.Count -gt 0) {
+            $errors | ForEach-Object { Write-Error $_.ToString() }
+            throw 'PowerShell syntax check failed'
+          }
+
+          $vbsBytes = [IO.File]::ReadAllBytes((Resolve-Path 'installer/УСТАНОВИТЬ.vbs').Path)
+          if ($vbsBytes -join ',' -notmatch '13,10') {
+            throw 'installer/УСТАНОВИТЬ.vbs must use CRLF line endings'
+          }
+
+      - name: Build Windows x64 release archives
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python build_release.py
+
+          $zips = @(Get-ChildItem 'dist/releases' -File | Sort-Object Name)
+          if ($zips.Count -ne 2) {
+            throw ("Expected exactly 2 files in dist/releases, found $($zips.Count): " + ($zips.Name -join ', '))
+          }
+          $expected = @(
+            'Antigravity-Patch-2.37.0-Windows-x64.zip',
+            'Antigravity-Patch-RU-2.37.0-Windows-x64.zip'
+          )
+          if (($zips.Name -join ',') -ne ($expected -join ',')) {
+            throw ("Unexpected release assets: " + ($zips.Name -join ', '))
+          }
+
+          foreach ($zip in $zips) {
+            $tmp = Join-Path $env:RUNNER_TEMP $zip.BaseName
+            if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
+            Expand-Archive -Path $zip.FullName -DestinationPath $tmp -Force
+
+            foreach ($req in @('Install.ps1', 'УСТАНОВИТЬ.vbs', 'oled-planet.jpg', 'LICENSE.txt', 'ПРОЧИТАЙ МЕНЯ!.txt')) {
+              if (-not (Test-Path (Join-Path $tmp $req))) {
+                throw "Missing $req in $($zip.Name)"
+              }
+            }
+
+            if ($zip.Name -like '*Patch-RU*') {
+              foreach ($req in @('localization/localize.cjs', 'localization/node_modules/acorn', 'runtime/node.exe', 'runtime/LICENSE.txt')) {
+                if (-not (Test-Path (Join-Path $tmp $req))) {
+                  throw "Missing $req in $($zip.Name)"
+                }
+              }
+              & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $tmp 'Install.ps1') -NoGui -WithRussian -AppPath 'C:\NonExistent'
+            } else {
+              if (Test-Path (Join-Path $tmp 'localization')) {
+                throw "Region-only archive must not bundle localization/"
+              }
+              & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $tmp 'Install.ps1') -NoGui -AppPath 'C:\NonExistent'
+            }
+            if ($LASTEXITCODE -ne 0) {
+              throw "Install.ps1 dry initialization failed for $($zip.Name) with code $LASTEXITCODE"
+            }
+          }

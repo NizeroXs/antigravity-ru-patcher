@@ -1,8 +1,43 @@
+<div align="center">
+
+<h1>🍎 正在使用 macOS？</h1>
+
+<p>对于 <strong>MacBook、iMac、Mac mini、Mac Studio</strong> 等 Apple 电脑用户，建议尝试第三方补丁工具：</p>
+
+<p><strong>Open Antigravity Patcher by AvenCores</strong></p>
+
+<p>
+  <a href="https://sourceforge.net/projects/open-antigravity-patcher/files/">
+    <img src="https://img.shields.io/badge/Download_Open_Antigravity_Patcher-SourceForge-0071E3?style=for-the-badge&logo=apple&logoColor=white" alt="下载最新版本 — Open Antigravity Patcher by AvenCores (SourceForge)" height="48">
+  </a>
+</p>
+
+<p>
+  <sub>
+    下载最新版本（SourceForge）：<a href="https://sourceforge.net/projects/open-antigravity-patcher/files/">sourceforge.net/projects/open-antigravity-patcher/files/</a><br>
+    <em>AvenCores 的原 GitHub 页面当前不可用（HTTP 404），因此主按钮链接至经验证的 SourceForge 下载页面。</em>
+  </sub>
+</p>
+
+</div>
+
+<sub><strong>没成功？可以尝试以下替代补丁工具：</strong></sub>
+
+- <sub><strong>RendeRR</strong> — https://github.com/RendeRR/antigravity-patcher</sub>
+- <sub><strong>QNIX-Dev</strong> — https://github.com/QNIX-Dev/eligibility-antigravity-patcher</sub>
+- <sub><strong>pdnczone</strong> — https://github.com/pdnczone/open-antigravity-patcher</sub>
+- <sub><strong>cu-e</strong> — https://github.com/cu-e/antigravity-region-fix</sub>
+- <sub><strong>ag-repatch</strong> — https://github.com/etosheartem/ag-repatch</sub>
+
+<sub><em>这些均为独立的第三方项目，与特定 Antigravity 版本的兼容性需自行单独验证。</em></sub>
+
+<hr>
+
 # Antigravity 地区补丁和俄语界面翻译
 
 [Русский](README.md) · [English](README.en.md) · [Беларуская](README.be.md) · [简体中文](README.zh-CN.md) · [فارسی](README.fa.md) · [العربية](README.ar.md) · [Español](README.es.md) · [한국어](README.ko.md) · [မြန်မာ](README.my.md) · [پښتو](README.ps.md)
 
-本项目适用于 **Antigravity App 2.37.0**（**Windows 11/10 x64** 及所有 Apple Mac 电脑的 **macOS Apple Silicon / Intel** 实验版）。您可以单独安装地区补丁（`Patch`），也可以同时安装地区补丁与俄语界面翻译（`Patch-RU`）。安装程序采用高清透亮 iOS 27 Liquid Glass 界面与经典 OLED 星球背景，支持重复安装、版本切换（`Patch` ↔ `Patch-RU`）和完整回滚。
+本项目仅适用于 **Windows 10 和 Windows 11 x64 (AMD64)** 上的 **Antigravity App 2.37.0**。您可以单独安装地区补丁（`Patch`），也可以同时安装地区补丁与俄语界面翻译（`Patch-RU`）。安装程序采用高清透亮 **iOS 27 Liquid Glass** 界面与经典 OLED 星球背景，启动时会自动检测 Antigravity 安装路径（若未找到则会弹出提示菜单供您手动选择文件夹），支持重复安装、版本切换（`Patch` ↔ `Patch-RU`）和完整回滚。
 
 > **致未受支持地区的用户：** 通常需要可用的 VPN。Google 官方 Antigravity 支持列表目前不包含中国大陆、俄罗斯、白俄罗斯、伊朗、叙利亚、阿富汗、朝鲜、缅甸和古巴（香港、澳门和台湾在列表中单独列出）。Google 会检查账号归属国家/地区和当前位置，账号及模型响应是否可用取决于 Google 的审核。[Google 支持列表](https://antigravity.google/docs/faq)。
 
@@ -15,42 +50,37 @@
 
 ## 下载文件说明
 
-在发布页面的 **Assets** 中选择对应系统的压缩包：
+每个版本的 **Assets** 中仅提供以下两个 **Windows 10 / 11 x64** 压缩包：
 
 | 系统 | 仅地区补丁 | 补丁与俄语界面 |
 | --- | --- | --- |
-| Windows 11/10, x64 | `Antigravity-Patch-2.37.0-Windows-x64.zip` | `Antigravity-Patch-RU-2.37.0-Windows-x64.zip` |
-| macOS, Apple Silicon (M1–M4+) | `Antigravity-Patch-2.37.0-macOS-arm64-EXPERIMENTAL.zip` | `Antigravity-Patch-RU-2.37.0-macOS-arm64-EXPERIMENTAL.zip` |
-| macOS, Intel (x64) | `Antigravity-Patch-2.37.0-macOS-x64-EXPERIMENTAL.zip` | `Antigravity-Patch-RU-2.37.0-macOS-x64-EXPERIMENTAL.zip` |
+| Windows 11 / 10 (x86-64 / AMD64) | `Antigravity-Patch-2.37.0-Windows-x64.zip` | `Antigravity-Patch-RU-2.37.0-Windows-x64.zip` |
 
-**Windows** 无需额外依赖；**macOS** **不再需要 Python 3**（使用系统内置 JXA 与简洁可靠的原生 Cocoa `NSAlert` 对话框），但仍属于实验版本，会用本地 ad-hoc 签名替换 Google 签名，并在您确认后放宽库加载验证。所有平台的安装程序按钮均为俄语：**УСТАНОВИТЬ**（安装）、**ВОССТАНОВИТЬ**（恢复）、**Выбрать…**（选择）。
+无需任何额外依赖，所需全部文件均已包含在压缩包内。
 
 ## 安装步骤
 
 1. 打开 [发布页面](https://github.com/NizeroXs/antigravity-ru-patcher/releases/latest)。
 2. 下载**仅地区补丁**（`Patch`）或**补丁与俄语翻译**（`Patch-RU`）压缩包。
-3. 关闭 Antigravity（在 macOS 上请通过 `Cmd+Q` 完全退出）。
-4. **完整解压 ZIP 压缩包**到独立文件夹（不要直接在压缩包内运行）：
-   - **Windows：** 右键 ZIP → **全部解压缩**。
-   - **macOS：** 若 Gatekeeper 拦截 `УСТАНОВИТЬ.command`，请右键 → **打开**（或在解压目录执行 `xattr -dr com.apple.quarantine .`）。
-5. 运行 **УСТАНОВИТЬ.vbs**（Windows）或 **УСТАНОВИТЬ.command**（macOS）。如有需要可使用 **Выбрать…** 选择目录或 `Antigravity.app`，点击 **УСТАНОВИТЬ**（macOS 需确认签名修改提示）。
+3. 关闭 Antigravity。
+4. **完整解压 ZIP 压缩包**到独立文件夹（右键 ZIP → **全部解压缩**，不要直接在压缩包内运行）。
+5. 运行解压文件夹中的 **УСТАНОВИТЬ.vbs**。程序会在启动时自动查找 Antigravity 路径；若未找到，将显示提示菜单请您手动选择文件夹（或使用 **Выбрать…** 按钮），随后点击 **УСТАНОВИТЬ**。
 6. 提示成功后启动 Antigravity。
 
 Google 并不支持中国大陆、俄罗斯和白俄罗斯等地区。VPN 和补丁均非官方访问方式，账号登录与模型访问完全取决于 Google 的账号及服务检查。[Antigravity 官方 FAQ](https://antigravity.google/docs/faq)。
 
 ## 恢复原文件
 
-关闭 Antigravity，重新打开解压目录中的安装程序并点击 **ВОССТАНОВИТЬ**。程序会使用安装时创建的完整备份进行回滚（macOS 上会恢复原始 Google 签名和 Developer ID 公证状态）。
+关闭 Antigravity，重新运行解压目录中的 **УСТАНОВИТЬ.vbs** 并点击 **ВОССТАНОВИТЬ**。程序会使用安装时创建的完整备份恢复原文件。
 
 ## 兼容性与测试情况
 
-- 仅支持 **Antigravity App 2.37.0**（会校验版本与哈希值，不匹配时安全中止；软件更新后需等待对应新版补丁）。
-- **Windows 11/10 x64：** 已实际验证两种版本安装、重复安装、版本切换、回滚、无写入权限拦截、按钮点击以及俄语翻译（含界面、对话框、配额和**模型组配额提示信息**）。安装脚本保留对 Windows 8/8.1 的 PowerShell 4.0 / WPF 兼容性（但 Antigravity 本体要求 Windows 10/11，不支持 Windows 7）。
-- **macOS（所有 Apple Silicon 与 Intel Mac，实验版）：** **无需 Python 3**。若 `/Applications` 为只读，请将 `Antigravity.app` 移至 `~/Applications`。已在 GitHub Actions（`macos-15` Apple Silicon 和 `macos-15-intel` x64）中验证：安装、重复安装、跨版本切换、回滚并恢复 Google 签名（`codesign --verify --deep --strict` 与 `spctl --assess` `Notarized Developer ID`）、原生 `NSAlert` 界面按钮、`Antigravity` 与 `language_server` 连续运行 20 秒无崩溃、`antigravity://` 注册及独立 Keychain。因 ad-hoc 签名改变了 `cdhash`，现有 Keychain 条目可能会重新请求授权；macOS 上的人工交互式 Google OAuth 登录尚未测试。详情见 [macos/README.md](macos/README.md)。
+- 仅支持 **Windows 10 和 Windows 11 x64 (AMD64)** 上的 **Antigravity App 2.37.0**（会校验版本与哈希值，不匹配时安全中止；软件更新后需等待对应新版补丁）。
+- 已在 **Windows 11 / 10 x64** 上验证：启动自动路径检测与未找到时的手动选择菜单、两种版本安装、重复安装、版本切换、回滚、无写入权限拦截、按钮点击以及俄语翻译（含界面、对话框、配额和**模型组配额提示信息**）。
 
 ## 工作原理
 
-地区补丁会替换本地 `language_server` 中 23 处 `ineligible` 为等长字符串（部分涉及配额和套餐，相关影响尚未完全明确），并在修改前保存备份。`Patch-RU` 会将词典和翻译引擎注入 `app.asar`（涵盖界面、对话框、配额及模型组配额提示），不修改您的项目或对话数据。外部网站、第三方插件和服务端消息可能仍显示英文。
+地区补丁会替换本地 `language_server.exe` 中 23 处 `ineligible` 为等长字符串（部分涉及配额和套餐，相关影响尚未完全明确），并在修改前保存备份。`Patch-RU` 会将词典和翻译引擎注入 `app.asar`（涵盖界面、对话框、配额及模型组配额提示），不修改您的项目或对话数据。外部网站、第三方插件和服务端消息可能仍显示英文。
 
 ## 致谢
 

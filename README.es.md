@@ -1,8 +1,43 @@
+<div align="center">
+
+<h1>🍎 ¿USAS macOS?</h1>
+
+<p>Para usuarios de <strong>MacBook, iMac, Mac mini, Mac Studio</strong> y otros ordenadores Apple, recomendamos probar un parcheador de terceros:</p>
+
+<p><strong>Open Antigravity Patcher by AvenCores</strong></p>
+
+<p>
+  <a href="https://sourceforge.net/projects/open-antigravity-patcher/files/">
+    <img src="https://img.shields.io/badge/Descargar_%C3%BAltima_versi%C3%B3n-SourceForge-0071E3?style=for-the-badge&logo=apple&logoColor=white" alt="Descargar última versión — Open Antigravity Patcher by AvenCores (SourceForge)" height="48">
+  </a>
+</p>
+
+<p>
+  <sub>
+    Descarga directa (SourceForge): <a href="https://sourceforge.net/projects/open-antigravity-patcher/files/">sourceforge.net/projects/open-antigravity-patcher/files/</a><br>
+    <em>La página original de AvenCores en GitHub no está disponible actualmente (HTTP 404), por lo que el botón principal enlaza con la página verificada en SourceForge.</em>
+  </sub>
+</p>
+
+</div>
+
+<sub><strong>¿No funcionó? Prueba estos parcheadores alternativos:</strong></sub>
+
+- <sub><strong>RendeRR</strong> — https://github.com/RendeRR/antigravity-patcher</sub>
+- <sub><strong>QNIX-Dev</strong> — https://github.com/QNIX-Dev/eligibility-antigravity-patcher</sub>
+- <sub><strong>pdnczone</strong> — https://github.com/pdnczone/open-antigravity-patcher</sub>
+- <sub><strong>cu-e</strong> — https://github.com/cu-e/antigravity-region-fix</sub>
+- <sub><strong>ag-repatch</strong> — https://github.com/etosheartem/ag-repatch</sub>
+
+<sub><em>Son proyectos independientes de terceros cuya compatibilidad con una versión concreta de Antigravity debe verificarse por separado.</em></sub>
+
+<hr>
+
 # Parche regional y traducción al ruso de Antigravity
 
 [Русский](README.md) · [English](README.en.md) · [Беларуская](README.be.md) · [简体中文](README.zh-CN.md) · [فارسی](README.fa.md) · [العربية](README.ar.md) · [Español](README.es.md) · [한국어](README.ko.md) · [မြန်မာ](README.my.md) · [پښتو](README.ps.md)
 
-Este paquete es compatible con **Antigravity App 2.37.0** en **Windows 11 / 10 x64** y todos los equipos Apple Mac (**macOS Apple Silicon e Intel**, variante `EXPERIMENTAL`). Puedes instalar solo el parche regional (`Patch`) o junto con la traducción al ruso de la interfaz (`Patch-RU`). Los instaladores tienen diseño iOS 27 Liquid Glass transparente sobre un fondo OLED con planeta y admiten reinstalación, cambio de variante (`Patch` ↔ `Patch-RU`) y reversión completa.
+Este paquete es compatible únicamente con **Antigravity App 2.37.0** en **Windows 10 y Windows 11 x64 (AMD64)**. Puedes instalar solo el parche regional (`Patch`) o junto con la traducción al ruso de la interfaz (`Patch-RU`). El instalador tiene diseño **iOS 27 Liquid Glass** transparente sobre un fondo OLED con planeta, detecta automáticamente la ubicación de Antigravity al iniciar (y muestra un menú para elegir la carpeta manualmente si no se encuentra) y admite reinstalación, cambio de variante (`Patch` ↔ `Patch-RU`) y reversión completa.
 
 > **Para usuarios en países no admitidos:** normalmente se necesita una VPN funcional. En la lista oficial de Antigravity no figuran Rusia, Bielorrusia, China continental, Irán, Siria, Afganistán, Corea del Norte, Myanmar ni Cuba. Google verifica el país de la cuenta y la ubicación; el funcionamiento de la cuenta y las respuestas de los modelos dependen de la comprobación de Google. [Lista de Google](https://antigravity.google/docs/faq).
 
@@ -15,39 +50,34 @@ Este paquete es compatible con **Antigravity App 2.37.0** en **Windows 11 / 10 x
 
 ## Qué archivo descargar
 
-En **Assets** de la página de versiones, elige el archivo correspondiente a tu sistema:
+En **Assets** de cada versión hay **exactamente dos** archivos disponibles para **Windows 10 / 11 x64**:
 
 | Sistema | Solo parche regional | Parche e idioma ruso |
 | --- | --- | --- |
-| Windows 11 / 10, x64 | `Antigravity-Patch-2.37.0-Windows-x64.zip` | `Antigravity-Patch-RU-2.37.0-Windows-x64.zip` |
-| macOS, Apple Silicon (M1–M4+) | `Antigravity-Patch-2.37.0-macOS-arm64-EXPERIMENTAL.zip` | `Antigravity-Patch-RU-2.37.0-macOS-arm64-EXPERIMENTAL.zip` |
-| macOS, Intel (x64) | `Antigravity-Patch-2.37.0-macOS-x64-EXPERIMENTAL.zip` | `Antigravity-Patch-RU-2.37.0-macOS-x64-EXPERIMENTAL.zip` |
+| Windows 11 / 10 (x86-64 / AMD64) | `Antigravity-Patch-2.37.0-Windows-x64.zip` | `Antigravity-Patch-RU-2.37.0-Windows-x64.zip` |
 
-En **Windows** no se requieren dependencias adicionales. En **macOS** **ya no se requiere Python 3** (usa JXA nativo y un cuadro de diálogo Cocoa `NSAlert` sencillo y fiable), aunque sigue siendo experimental: sustituye la firma de Google por una firma ad-hoc local y debilita la validación de bibliotecas tras tu confirmación. Todos los botones del instalador están en ruso: **УСТАНОВИТЬ**, **ВОССТАНОВИТЬ** y **Выбрать…**.
+No se requieren dependencias adicionales: todo lo necesario está incluido en el archivo ZIP.
 
 ## Instalación
 
 1. Abre la [página de versiones](https://github.com/NizeroXs/antigravity-ru-patcher/releases/latest).
 2. Descarga el archivo de **solo parche** (`Patch`) o **parche con traducción al ruso** (`Patch-RU`).
-3. Cierra Antigravity (en macOS, sal por completo con `Cmd+Q`).
-4. **Extrae todo el ZIP** en una carpeta separada:
-   - **Windows:** clic derecho en el ZIP → **Extraer todo**.
-   - **macOS:** si Gatekeeper bloquea `УСТАНОВИТЬ.command`, haz clic derecho → **Abrir** (o ejecuta `xattr -dr com.apple.quarantine .` en la carpeta extraída).
-5. Ejecuta **УСТАНОВИТЬ.vbs** (Windows) o **УСТАНОВИТЬ.command** (macOS). Si es necesario, selecciona la carpeta o `Antigravity.app` con **Выбрать…** y pulsa **УСТАНОВИТЬ** (en macOS confirma también el aviso de firma).
+3. Cierra Antigravity.
+4. **Extrae todo el ZIP** en una carpeta separada (clic derecho en el ZIP → **Extraer todo**).
+5. Ejecuta **УСТАНОВИТЬ.vbs** desde la carpeta extraída. El instalador detectará automáticamente la carpeta de Antigravity (si no se encuentra, mostrará un menú para seleccionarla manualmente, o puedes usar **Выбрать…**). Pulsa **УСТАНОВИТЬ**.
 6. Cuando aparezca el mensaje de éxito, inicia Antigravity.
 
 Google no incluye a Rusia, Bielorrusia ni Cuba entre los países admitidos. La VPN y este parche no son métodos oficiales y el acceso depende de las comprobaciones de cuenta y servicio de Google. [Preguntas frecuentes de Antigravity](https://antigravity.google/docs/faq).
 
 ## Restaurar los archivos originales
 
-Cierra Antigravity, vuelve a abrir el instalador desde la carpeta extraída y pulsa **ВОССТАНОВИТЬ**. Se usan copias de seguridad completas creadas al instalar (en macOS restauran también la firma original de Google y la notarización Developer ID).
+Cierra Antigravity, vuelve a abrir **УСТАНОВИТЬ.vbs** desde la carpeta extraída y pulsa **ВОССТАНОВИТЬ**. Se usan copias de seguridad completas de los archivos originales creadas al instalar.
 
 ## Compatibilidad y verificación
 
-- Compatible con **Antigravity App 2.37.0** (comprueba versión y sumas de verificación; tras actualizar Antigravity hará falta una nueva versión del paquete).
-- **Windows 11 y 10 x64:** verificado con instalaciones reales de ambas variantes, reinstalación, cambio de variante, restauración, bloqueo sin permisos de escritura, clics de botones y traducción completa de la interfaz, incluidos **diálogos, cuotas y avisos/sugerencias sobre grupos de modelos y límites de cuotas**. Se conserva compatibilidad PowerShell 4.0 / WPF para Windows 8/8.1 (Antigravity requiere Windows 10/11; Windows 7 no es compatible).
-- **macOS (todos los Mac: Apple Silicon e Intel, experimental):** **no requiere Python 3**. Si `/Applications` es de solo lectura, mueve `Antigravity.app` a `~/Applications`. Verificado en GitHub Actions (`macos-15` Apple Silicon y `macos-15-intel` x64): instalación, reinstalación, cambio de variante, reversión con restauración exacta de la firma de Google (`codesign --verify --deep --strict` y `spctl --assess` `Notarized Developer ID`), diálogo nativo `NSAlert`, ejecución de 20 s de `Antigravity` + `language_server`, registro de `antigravity://` y Keychain aislado. Debido al cambio de firma (`cdhash`), Keychain puede volver a pedir permiso; el inicio de sesión interactivo humano con Google OAuth en macOS no fue probado. Detalles en [macos/README.md](macos/README.md).
-- El parche sustituye 23 apariciones de `ineligible` en `language_server` por una cadena de igual longitud; `Patch-RU` añade el diccionario y motor de traducción a `app.asar` (incluidos diálogos, cuotas y sugerencias de grupos de modelos). Sitios externos, complementos de terceros y mensajes del servidor pueden seguir en inglés.
+- Compatible con **Antigravity App 2.37.0** exclusivamente en **Windows 10 y Windows 11 x64 (AMD64)** (comprueba versión y sumas de verificación; tras actualizar Antigravity hará falta una nueva versión del paquete).
+- Verificado en **Windows 11 / 10 x64**: detección automática de ruta y menú de selección manual, instalaciones reales de ambas variantes, reinstalación, cambio de variante, restauración, bloqueo sin permisos de escritura, clics de botones y traducción completa de la interfaz, incluidos **diálogos, cuotas y avisos/sugerencias sobre grupos de modelos y límites de cuotas**.
+- El parche sustituye 23 apariciones de `ineligible` en `language_server.exe` por una cadena de igual longitud; `Patch-RU` añade el diccionario y motor de traducción a `app.asar` (incluidos diálogos, cuotas y sugerencias de grupos de modelos). Sitios externos, complementos de terceros y mensajes del servidor pueden seguir en inglés.
 
 ## Créditos
 

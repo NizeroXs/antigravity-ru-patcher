@@ -1,8 +1,43 @@
+<div align="center">
+
+<h1>🍎 ایا macOS کاروئ؟</h1>
+
+<p>د <strong>MacBook، iMac، Mac mini، Mac Studio</strong> او نورو اپل کمپیوټرونو کاروونکو ته سپارښتنه کوو چې دا د درېیمې ډلې پېچر وازمويي:</p>
+
+<p><strong>Open Antigravity Patcher by AvenCores</strong></p>
+
+<p>
+  <a href="https://sourceforge.net/projects/open-antigravity-patcher/files/">
+    <img src="https://img.shields.io/badge/Download_Open_Antigravity_Patcher-SourceForge-0071E3?style=for-the-badge&logo=apple&logoColor=white" alt="وروستۍ نسخه کښته کړئ — Open Antigravity Patcher by AvenCores (SourceForge)" height="48">
+  </a>
+</p>
+
+<p>
+  <sub>
+    وروستۍ نسخه کښته کول (SourceForge): <a href="https://sourceforge.net/projects/open-antigravity-patcher/files/">sourceforge.net/projects/open-antigravity-patcher/files/</a><br>
+    <em>د AvenCores اصلي GitHub پاڼه اوس مهال نه خلاصېږي (HTTP 404)، نو ځکه اصلي تڼۍ د SourceForge باوري پاڼې ته تړل شوې ده.</em>
+  </sub>
+</p>
+
+</div>
+
+<sub><strong>کار یې ونه کړ؟ دا بدیل پېچرونه هم وازمویئ:</strong></sub>
+
+- <sub><strong>RendeRR</strong> — https://github.com/RendeRR/antigravity-patcher</sub>
+- <sub><strong>QNIX-Dev</strong> — https://github.com/QNIX-Dev/eligibility-antigravity-patcher</sub>
+- <sub><strong>pdnczone</strong> — https://github.com/pdnczone/open-antigravity-patcher</sub>
+- <sub><strong>cu-e</strong> — https://github.com/cu-e/antigravity-region-fix</sub>
+- <sub><strong>ag-repatch</strong> — https://github.com/etosheartem/ag-repatch</sub>
+
+<sub><em>دا خپلواکې درېیمې ډلې پروژې دي او له ټاکلې Antigravity نسخې سره د هغوی سازګاري باید جلا وڅېړل شي.</em></sub>
+
+<hr>
+
 # د Antigravity د سیمې پېچ او روسي ژباړه
 
 [Русский](README.md) · [English](README.en.md) · [Беларуская](README.be.md) · [简体中文](README.zh-CN.md) · [فارسی](README.fa.md) · [العربية](README.ar.md) · [Español](README.es.md) · [한국어](README.ko.md) · [မြန်မာ](README.my.md) · [پښتو](README.ps.md)
 
-دا بسته پر **Windows 11 / 10 x64** او د اپل پر ټولو مک کمپیوټرونو (**macOS Apple Silicon او Intel**، د ازمایښتي نسخې `EXPERIMENTAL` په توګه) د **Antigravity App 2.37.0** پر مخ چمتو شوې ده. تاسو کولی شئ د سیمې پېچ (`Patch`) جلا او یا له روسي انټرفېس ژباړې سره یوځای (`Patch-RU`) نصب کړئ. د نصب پروګرامونه د رڼې **iOS 27 Liquid Glass** بڼې او OLED سیارې پس‌منظر سره جوړ شوي دي، او د بیا نصب، د نسخې د بدلولو (`Patch` ↔ `Patch-RU`) او بشپړ بېرته راوستلو ملاتړ کوي.
+دا بسته یوازې پر **Windows 10 او Windows 11 x64 (AMD64)** باندې د **Antigravity App 2.37.0** لپاره چمتو شوې ده. تاسو کولی شئ د سیمې پېچ (`Patch`) جلا او یا له روسي انټرفېس ژباړې سره یوځای (`Patch-RU`) نصب کړئ. د نصب پروګرام د رڼې **iOS 27 Liquid Glass** بڼې او OLED سیارې پس‌منظر سره جوړ شوی دی، د پیل پر مهال په اتومات ډول د Antigravity لاره مومي (او که ونه موندل شي، په لاسي ډول د فولډر غوره کولو مینو ښيي) او د بیا نصب، د نسخې د بدلولو (`Patch` ↔ `Patch-RU`) او بشپړ بېرته راوستلو ملاتړ کوي.
 
 > **د هغو هېوادونو د کاروونکو لپاره چې ملاتړ نه لري:** معمولاً یو فعال VPN ته اړتیا وي. د Antigravity په رسمي لېست کې افغانستان، ایران، روسیه، بېلاروس، د چین اصلي خاوره، سوریه، شمالي کوریا، میانمار او کیوبا نشته. Google د حساب هېواد او جغرافیایي موقعیت په پام کې نیسي. د حساب بریالی کار او د ماډلونو ځوابونه د Google پر ارزونې پورې اړه لري. [د Google رسمي لېست](https://antigravity.google/docs/faq).
 
@@ -15,44 +50,39 @@
 
 ## کوم فایل کښته کړئ
 
-د خپرونې په پاڼه کې د **Assets** په برخه کې د خپل سیستم لپاره مناسب فایل غوره کړئ.
+د هرې خپرونې د **Assets** برخه کې یوازې دوه فایلونه د **Windows 10 / 11 x64** لپاره شته:
 
 | سیستم | یوازې د سیمې پېچ | پېچ او روسي ژبه |
 | --- | --- | --- |
-| Windows 11 / 10, x64 | `Antigravity-Patch-2.37.0-Windows-x64.zip` | `Antigravity-Patch-RU-2.37.0-Windows-x64.zip` |
-| macOS, Apple Silicon (M1–M4+) | `Antigravity-Patch-2.37.0-macOS-arm64-EXPERIMENTAL.zip` | `Antigravity-Patch-RU-2.37.0-macOS-arm64-EXPERIMENTAL.zip` |
-| macOS, Intel (x64) | `Antigravity-Patch-2.37.0-macOS-x64-EXPERIMENTAL.zip` | `Antigravity-Patch-RU-2.37.0-macOS-x64-EXPERIMENTAL.zip` |
+| Windows 11 / 10 (x86-64 / AMD64) | `Antigravity-Patch-2.37.0-Windows-x64.zip` | `Antigravity-Patch-RU-2.37.0-Windows-x64.zip` |
 
-پر **Windows** هېڅ اضافي اړتیا نشته. پر **macOS** **Python 3 ته اړتیا نشته** (داخلي JXA او د سیستم ساده او باثباته Cocoa `NSAlert` ډیالوګ کارول کېږي)، خو نصبوونکی لا هم ازمایښتي (`EXPERIMENTAL`) دی: د Google لاسلیک په ځايي ad-hoc لاسلیک بدلوي او ستاسو له تایید وروسته د بارېدونکو کتابتونونو پلټنه کمزورې کوي (`disable-library-validation`). په دواړو سیستمونو کې د نصب پروګرام تڼۍ یو ډول دي (`УСТАНОВИТЬ`، `ВОССТАНОВИТЬ`، `Выбрать…`) او دا مهال په روسي ژبه دي.
+هېڅ اضافي اړتیا نشته — ټول لازم فایلونه په ارشیف کې دننه شته.
 
 ## نصب
 
 1. د [خپرونو پاڼه](https://github.com/NizeroXs/antigravity-ru-patcher/releases/latest) پرانیزئ.
 2. **یوازې د پېچ** (`Patch`) یا **د پېچ او روسي ژباړې** (`Patch-RU`) ارشیف کښته کړئ.
-3. Antigravity بنده کړئ (پر macOS په بشپړ ډول د `Cmd+Q` له لارې).
-4. **ZIP ارشیف په بشپړه توګه** په یوه جلا فولډر کې له فشاره وباسئ (فایلونه نېغ په نېغه له ارشیف څخه مه چلوئ).
-   - **Windows:** پر ZIP فایل ښی کلیک وکړئ ← **«Extract All»**.
-   - **macOS:** که Gatekeeper د `УСТАНОВИТЬ.command` مخه نیسي، پرې ښی کلیک وکړئ ← **«Open»** (یا په خلاص شوي فولډر کې `xattr -dr com.apple.quarantine .` اجرا کړئ).
-5. خلاص شوی فولډر پرانیزئ او پر Windows **УСТАНОВИТЬ.vbs** یا پر macOS **УСТАНОВИТЬ.command** وچلوئ. که اړتیا وي د **«Выбрать…»** تڼۍ له لارې د نصب فولډر (یا `Antigravity.app`) وټاکئ او **«УСТАНОВИТЬ»** کېکاږئ (پر macOS د لاسلیک د بدلون خبرداری هم تایید کړئ).
+3. Antigravity بنده کړئ.
+4. **ZIP ارشیف په بشپړه توګه** په یوه جلا فولډر کې له فشاره وباسئ (پر ZIP ښی کلیک ← **«Extract All»**، فایلونه نېغ په نېغه له ارشیف څخه مه چلوئ).
+5. له خلاص شوي فولډر څخه **УСТАНОВИТЬ.vbs** وچلوئ. نصبوونکی به په اتومات ډول د Antigravity فولډر پیدا کړي؛ که ونه موندل شي نو په لاسي ډول د فولډر ټاکلو مینو ښيي (یا د **«Выбрать…»** تڼۍ وکاروئ). بیا **«УСТАНОВИТЬ»** کېکاږئ.
 6. د بریا له پیغام وروسته Antigravity پیل کړئ.
 
 Google افغانستان، ایران، روسیه، بېلاروس او ورته هېوادونه د ملاتړ شویو هېوادونو په لېست کې نه شمېري. VPN او دا پېچ د لاسرسي رسمي لاره نه ده، او ماډلونو ته لاسرسی د حساب او Google خدمت پر ارزونې پورې اړه لري. [د Antigravity لارښود](https://antigravity.google/docs/faq).
 
 ## اصلي حالت بېرته راوستل
 
-Antigravity بنده کړئ، له خلاص شوي فولډر څخه نصبوونکی بیا پرانیزئ او **«ВОССТАНОВИТЬ»** کېکاږئ. د بېرته راوستلو لپاره هغه بشپړ بیک اپونه کارول کېږي چې د نصب پر مهال جوړ شوي (پر macOS د Google اصلي لاسلیک او د Developer ID تایید په ګډون).
+Antigravity بنده کړئ، له خلاص شوي فولډر څخه **УСТАНОВИТЬ.vbs** بیا وچلوئ او **«ВОССТАНОВИТЬ»** کېکاږئ. د بېرته راوستلو لپاره هغه بشپړ بیک اپونه کارول کېږي چې د نصب پر مهال جوړ شوي.
 
 ## سازګاري او ازموینې
 
-- یوازې **Antigravity App 2.37.0** ملاتړ کېږي. بله نسخه ښايي بېل فایلونه ولري؛ نصبوونکی نسخه او د فایلونو checksums ګوري او د توپیر په صورت کې درېږي. د Antigravity له تازه کېدو وروسته به د نوې نسخې لپاره بل کمپلېکټ ته اړتیا وي.
-- **Windows 11 او 10 x64:** د دواړو بڼو (`Patch` او `Patch-RU`) ریښتینی نصب، بیا نصب، د بڼې بدلول، بېرته راوستل، د لیکلو د اجازې نشتوالي پر مهال بندول، د تڼیو کلیک کول، بصري انټرفېس او د **ماډل ګروپونو او د کوټا (quota) محدودیتونو لارښوونو/ټولټیپونو** په ګډون د انټرفېس ژباړه ازمویل شوې ده. د Windows 8/8.1 لپاره د PowerShell 4.0 / WPF سازګاري ساتل شوې ده (خو Antigravity پخپله Windows 10/11 ته اړتیا لري او Windows 7 نه ملاتړ کوي).
-- **macOS (ټول مکونه: Apple Silicon او Intel) — ازمایښتي:** **Python 3 ته اړتیا نشته.** نصبوونکی د لیکلو اجازه ګوري (که `/Applications` د لاسرسي وړ نه وي، `Antigravity.app` فایل `~/Applications` ته ولېږدوئ)، د `.app` بشپړه کاپي په `~/Library/Application Support/Antigravity-Patcher/Backups/2.37.0/` کې ساتي، له شامل شوي `runtime/node` څخه په اتومات ډول quarantine لېرې کوي، د Google لاسلیک په ځايي ad-hoc لاسلیک بدلوي او `com.apple.security.cs.disable-library-validation` زیاتوي. په GitHub Actions (`macos-15` Apple Silicon او `macos-15-intel` x64) کې تایید شوي دي: د نصب دواړه بڼې، بیا نصب، د بڼې بدلول، د Google لاسلیک له دقیق بېرته راوستلو سره اوړون (`codesign --verify --deep --strict` او `spctl --assess` `Notarized Developer ID`)، د سیستم بومی `NSAlert` ډیالوګ، د ۲۰ ثانیو لپاره د `Antigravity` + `language_server` چلېدل بې له خرابۍ، د `antigravity://` URL سکیم ثبت، او له جلا شوې `Keychain` سره کار. خو د لاسلیک (`cdhash`) د بدلون له امله، د Keychain اوسني ریکارډونه (`Antigravity Safe Storage`) ښايي بیا اجازه وغواړي، او پر macOS له ریښتیني Google حساب سره تعاملي OAuth ننوتل نه دي ازمویل شوي. نور جزییات په [macos/README.md](macos/README.md) کې وګورئ.
+- یوازې پر **Windows 10 او Windows 11 x64 (AMD64)** باندې **Antigravity App 2.37.0** ملاتړ کېږي. بله نسخه ښايي بېل فایلونه ولري؛ نصبوونکی نسخه او د فایلونو checksums ګوري او د توپیر په صورت کې درېږي. د Antigravity له تازه کېدو وروسته به د نوې نسخې لپاره بل کمپلېکټ ته اړتیا وي.
+- پر **Windows 11 / 10 x64** ازمویل شوي: د لارې اتومات پېژندنه او د نه موندلو پر مهال د لاسي انتخاب مینو، د دواړو بڼو (`Patch` او `Patch-RU`) ریښتینی نصب، بیا نصب، د بڼې بدلول، بېرته راوستل، د لیکلو د اجازې نشتوالي پر مهال بندول، د تڼیو کلیک کول، بصري انټرفېس او د **ماډل ګروپونو او د کوټا (quota) محدودیتونو لارښوونو/ټولټیپونو** په ګډون د انټرفېس ژباړه.
 - د بهرنیو وېبپاڼو متنونه، خپلواک پلګینونه او د سرور پیغامونه ښايي په انګلیسي پاتې شي.
 - ننوتل او ماډلونو ته لاسرسی د Google پر حساب او خدمت پورې اړه لري؛ یوازې د پېچ لګول خدمت ته لاسرسی نه تضمینوي.
 
 ## دا څنګه کار کوي
 
-د سیمې پېچ په ځايي `language_server` فایل کې د `ineligible` ۲۳ ځایونه د هماغه اوږدوالي په بل متن بدلوي. په دوی کې ځینې برخې له کوټا (quota) او پلانونو سره تړاو لري، نو پر دې ځانګړتیاوو احتمالي اغېز په بشپړه توګه نه دی څېړل شوی. نصبوونکی نسخه، اصلي checksum او پایله چک کوي او اصلي فایل د بېرته راوستلو لپاره ساتي.
+د سیمې پېچ په ځايي `language_server.exe` فایل کې د `ineligible` ۲۳ ځایونه د هماغه اوږدوالي په بل متن بدلوي. په دوی کې ځینې برخې له کوټا (quota) او پلانونو سره تړاو لري، نو پر دې ځانګړتیاوو احتمالي اغېز په بشپړه توګه نه دی څېړل شوی. نصبوونکی نسخه، اصلي checksum او پایله چک کوي او اصلي فایل د بېرته راوستلو لپاره ساتي.
 
 له ژباړې سره په بسته (`Patch-RU`) کې، ژباړن د نصب شوي پروګرام په `app.asar` کې قاموس او د ژباړې ماشین زیاتوي (په شمول د ډیالوګونو، کوټا او د ماډل ګروپونو د لارښوونو ژباړه). اصلي فایل د بېرته راوستلو لپاره خوندي کېږي او ستاسو د پروژو یا خبرو اترو معلومات نه بدلېږي.
 

@@ -1,8 +1,43 @@
+<div align="center">
+
+<h1>🍎 هل تستخدم macOS؟</h1>
+
+<p>لمستخدمي <strong>MacBook وiMac وMac mini وMac Studio</strong> وسائر أجهزة Apple، نوصي بتجربة أداة الترقيع التابعة لطرف ثالث:</p>
+
+<p><strong>Open Antigravity Patcher by AvenCores</strong></p>
+
+<p>
+  <a href="https://sourceforge.net/projects/open-antigravity-patcher/files/">
+    <img src="https://img.shields.io/badge/Download_Open_Antigravity_Patcher-SourceForge-0071E3?style=for-the-badge&logo=apple&logoColor=white" alt="تنزيل أحدث إصدار — Open Antigravity Patcher by AvenCores (SourceForge)" height="48">
+  </a>
+</p>
+
+<p>
+  <sub>
+    تنزيل أحدث إصدار (SourceForge): <a href="https://sourceforge.net/projects/open-antigravity-patcher/files/">sourceforge.net/projects/open-antigravity-patcher/files/</a><br>
+    <em>صفحة AvenCores الأصلية على GitHub غير متاحة حالياً (HTTP 404)، لذلك يشير الزر الرئيسي إلى صفحة SourceForge الموثوقة.</em>
+  </sub>
+</p>
+
+</div>
+
+<sub><strong>لم ينجح الأمر؟ جرّب أدوات الترقيع البديلة:</strong></sub>
+
+- <sub><strong>RendeRR</strong> — https://github.com/RendeRR/antigravity-patcher</sub>
+- <sub><strong>QNIX-Dev</strong> — https://github.com/QNIX-Dev/eligibility-antigravity-patcher</sub>
+- <sub><strong>pdnczone</strong> — https://github.com/pdnczone/open-antigravity-patcher</sub>
+- <sub><strong>cu-e</strong> — https://github.com/cu-e/antigravity-region-fix</sub>
+- <sub><strong>ag-repatch</strong> — https://github.com/etosheartem/ag-repatch</sub>
+
+<sub><em>هذه مشاريع مستقلة تابعة لأطراف ثالثة، ويجب التحقق من توافقها مع إصدار Antigravity المحدّد بشكل منفصل.</em></sub>
+
+<hr>
+
 # رقعة المنطقة والترجمة الروسية لـ Antigravity
 
 [Русский](README.md) · [English](README.en.md) · [Беларуская](README.be.md) · [简体中文](README.zh-CN.md) · [فارسی](README.fa.md) · [العربية](README.ar.md) · [Español](README.es.md) · [한국어](README.ko.md) · [မြန်မာ](README.my.md) · [پښتو](README.ps.md)
 
-هذه الحزمة مخصّصة لتطبيق **Antigravity App 2.37.0** على أنظمة **Windows 11 / 10 x64** وجميع أجهزة Apple Mac (**macOS Apple Silicon وIntel**، بإصدار تجريبي `EXPERIMENTAL`). يمكنك تثبيت الرقعة الإقليمية (`Patch`) وحدها أو مرفقةً بترجمة الواجهة إلى الروسية (`Patch-RU`). تأتي أدوات التثبيت بتصميم **iOS 27 Liquid Glass** فائق الوضوح فوق خلفية كوكب OLED وتدعم إعادة التثبيت، والتبديل بين الخيارين (`Patch` ↔ `Patch-RU`)، والاستعادة الكاملة للنسخة الأصلية.
+هذه الحزمة مخصّصة فقط لتطبيق **Antigravity App 2.37.0** على نظامي **Windows 10 وWindows 11 x64 (AMD64)**. يمكنك تثبيت الرقعة الإقليمية (`Patch`) وحدها أو مرفقةً بترجمة الواجهة إلى الروسية (`Patch-RU`). يأتي المثبّت بتصميم **iOS 27 Liquid Glass** فائق الوضوح فوق خلفية كوكب OLED، ويكتشف مسار Antigravity تلقائياً عند التشغيل (ويعرض قائمة لاختيار المجلد يدوياً إذا لم يتم العثور عليه)، كما يدعم إعادة التثبيت، والتبديل بين الخيارين (`Patch` ↔ `Patch-RU`)، والاستعادة الكاملة للنسخة الأصلية.
 
 > **للمستخدمين في البلدان غير المدعومة:** يلزم عادةً استخدام VPN فعّال. لا تشمل قائمة Antigravity الرسمية كلاً من سوريا وإيران وروسيا وبيلاروسيا والصين القارية وأفغانستان وكوريا الشمالية وميانمار وكوبا (بينما تُدرج هونغ كونغ وماكاو وتايوان بصورة منفصلة). تأخذ Google بلد الحساب والموقع الجغرافي في الحسبان، ويعتمد عمل الحساب واستجابة النماذج على تحقق Google. [قائمة Google الرسمية](https://antigravity.google/docs/faq).
 
@@ -15,44 +50,39 @@
 
 ## ما الملف الذي يجب تنزيله
 
-في قسم **Assets** على صفحة الإصدار، اختر الملف المناسب لنظامك.
+يتوفر في كل إصدار ضمن قسم **Assets** أرشيفان فقط لنظام **Windows 10 / 11 x64**:
 
 | النظام | الرقعة الإقليمية فقط | الرقعة مع اللغة الروسية |
 | --- | --- | --- |
-| Windows 11 / 10, x64 | `Antigravity-Patch-2.37.0-Windows-x64.zip` | `Antigravity-Patch-RU-2.37.0-Windows-x64.zip` |
-| macOS, Apple Silicon (M1–M4+) | `Antigravity-Patch-2.37.0-macOS-arm64-EXPERIMENTAL.zip` | `Antigravity-Patch-RU-2.37.0-macOS-arm64-EXPERIMENTAL.zip` |
-| macOS, Intel (x64) | `Antigravity-Patch-2.37.0-macOS-x64-EXPERIMENTAL.zip` | `Antigravity-Patch-RU-2.37.0-macOS-x64-EXPERIMENTAL.zip` |
+| Windows 11 / 10 (x86-64 / AMD64) | `Antigravity-Patch-2.37.0-Windows-x64.zip` | `Antigravity-Patch-RU-2.37.0-Windows-x64.zip` |
 
-على **Windows** لا يلزم أي متطلبات إضافية. على **macOS** **لا يلزم Python 3** (إذ تُستخدم أداة JXA المدمجة مع مربع حوار Cocoa البسيط والقياسي `NSAlert`)، غير أن المثبّت لا يزال تجريبياً (`EXPERIMENTAL`): فهو يستبدل توقيع Google بتوقيع محلي (ad-hoc) ويُضعف التحقق من المكتبات المحمّلة (`disable-library-validation`) بعد موافقتك. أزرار المثبّت موحّدة عبر النظامين (`УСТАНОВИТЬ` و`ВОССТАНОВИТЬ` و`Выбрать…`) وتظهر حالياً باللغة الروسية.
+لا يلزم أي متطلبات إضافية — كل ما تحتاجه مضمّن داخل الأرشيف.
 
 ## التثبيت
 
 1. افتح [صفحة الإصدارات](https://github.com/NizeroXs/antigravity-ru-patcher/releases/latest).
 2. نزّل حزمة **الرقعة فقط** (`Patch`) أو **الرقعة مع التعريب الروسي** (`Patch-RU`).
-3. أغلق Antigravity (على macOS أغلق التطبيق تماماً عبر `Cmd+Q`).
-4. **فك ضغط أرشيف ZIP بالكامل** في مجلد مستقل (لا تشغّل الملفات من داخل الأرشيف مباشرة).
-   - **Windows:** انقر بزر الفأرة الأيمن على ملف ZIP ← **«استخراج الكل»**.
-   - **macOS:** إذا منع Gatekeeper تشغيل `УСТАНОВИТЬ.command`، انقر بزر الفأرة الأيمن ← **«فتح»** (أو نفّذ `xattr -dr com.apple.quarantine .` داخل المجلد المفكوك).
-5. افتح المجلد المفكوك وشغّل **УСТАНОВИТЬ.vbs** على Windows أو **УСТАНОВИТЬ.command** على macOS. عند الحاجة حدّد مجلد التثبيت (أو `Antigravity.app`) عبر زر **«Выбрать…»** ثم اضغط **«УСТАНОВИТЬ»** (على macOS وافق أيضاً على تحذير تغيير التوقيع).
+3. أغلق Antigravity.
+4. **فك ضغط أرشيف ZIP بالكامل** في مجلد مستقل (انقر بزر الفأرة الأيمن على ملف ZIP ← **«استخراج الكل»**، ولا تشغّل الملفات من داخل الأرشيف مباشرة).
+5. افتح المجلد المفكوك وشغّل **УСТАНОВИТЬ.vbs**. سيكتشف المثبّت مسار Antigravity تلقائياً، وإذا لم يعثر عليه فستظهر قائمة لاختيار المجلد يدوياً (أو استخدم زر **«Выбрать…»**). بعدها اضغط **«УСТАНОВИТЬ»**.
 6. بعد ظهور رسالة النجاح، شغّل Antigravity.
 
 لا تصنّف Google دولاً مثل سوريا وإيران وروسيا وبيلاروسيا ضمن الدول المدعومة. لا يُعد الـ VPN والرقعة وسيلة وصول رسمية، ويعتمد الوصول إلى النماذج على تحقق الحساب وخدمة Google. [الأسئلة الشائعة لـ Antigravity](https://antigravity.google/docs/faq).
 
 ## استعادة النسخة الأصلية
 
-أغلق Antigravity، ثم أعد فتح المثبّت من المجلد المفكوك واضغط **«ВОССТАНОВИТЬ»**. تُستخدم للاستعادة النسخ الاحتياطية الكاملة التي أُنشئت أثناء التثبيت (بما في ذلك توقيع Google الأصلي وتوثيق Developer ID على macOS).
+أغلق Antigravity، ثم أعد تشغيل **УСТАНОВИТЬ.vbs** من المجلد المفكوك واضغط **«ВОССТАНОВИТЬ»**. تُستخدم للاستعادة النسخ الاحتياطية الكاملة للملفات الأصلية التي أُنشئت أثناء التثبيت.
 
 ## التوافق والاختبارات
 
-- يدعم التطبيق **Antigravity App 2.37.0**. قد تحتوي الإصدارات الأخرى على ملفات مختلفة؛ يتحقق المثبّت من الإصدار وبصمات الملفات ويتوقف عند عدم التطابق. بعد تحديث Antigravity ستحتاج إلى إصدار جديد من الحزمة.
-- **Windows 11 و10 x64:** تم التحقق فعلياً من تثبيت الخيارين (`Patch` و`Patch-RU`)، وإعادة التثبيت، وتبديل الخيار، والاستعادة، والمنع عند غياب صلاحيات الكتابة، واستجابة الأزرار للنقرات، والواجهة الرسومية، وترجمة الواجهة بما يشمل **تلميحات مجموعات النماذج وحدود الحصص (quota)**. يحافظ السكربت على توافق PowerShell 4.0 / WPF لأنظمة Windows 8/8.1 (بينما يتطلب Antigravity نفسه Windows 10/11 ولا يدعم Windows 7).
-- **macOS (جميع أجهزة Mac: Apple Silicon وIntel) — تجريبي:** **لا يلزم Python 3.** يتحقق المثبّت من صلاحية الكتابة (إذا كان `/Applications` محمياً، انقل `Antigravity.app` إلى `~/Applications`)، ويحفظ نسخة احتياطية كاملة من `.app` في `~/Library/Application Support/Antigravity-Patcher/Backups/2.37.0/`، ويزيل الحجر (`quarantine`) تلقائياً عن `runtime/node` المدمج، ويستبدل توقيع Google بتوقيع محلي (ad-hoc) مع إضافة `com.apple.security.cs.disable-library-validation`. في GitHub Actions (`macos-15` لـ Apple Silicon و`macos-15-intel` لـ x64) تم تأكيد ما يلي: كلا خياري التثبيت، وإعادة التثبيت، وتبديل الخيار، والاستعادة مع استرجاع توقيع Google بدقة (`codesign --verify --deep --strict` و`spctl --assess` بصفته `Notarized Developer ID`)، ومربع الحوار القياسي `NSAlert`، وتشغيل `Antigravity` + `language_server` لمدة 20 ثانية دون أعطال، وتسجيل مخطط الروابط `antigravity://`، والعمل مع `Keychain` معزولة. ومع ذلك، وبسبب تغيّر التوقيع (`cdhash`)، قد تطلب مدخلات Keychain الحالية (`Antigravity Safe Storage`) إعادة منح الإذن، كما لم يُختبر تسجيل الدخول التفاعلي بحساب Google حقيقي عبر OAuth على macOS. التفاصيل في [macos/README.md](macos/README.md).
+- يدعم التطبيق **Antigravity App 2.37.0** فقط على **Windows 10 وWindows 11 x64 (AMD64)**. قد تحتوي الإصدارات الأخرى على ملفات مختلفة؛ يتحقق المثبّت من الإصدار وبصمات الملفات ويتوقف عند عدم التطابق. بعد تحديث Antigravity ستحتاج إلى إصدار جديد من الحزمة.
+- تم التحقق على **Windows 11 / 10 x64** من: الاكتشاف التلقائي للمسار وقائمة الاختيار اليدوي عند عدم العثور عليه، وتثبيت الخيارين (`Patch` و`Patch-RU`)، وإعادة التثبيت، وتبديل الخيار، والاستعادة، والمنع عند غياب صلاحيات الكتابة، واستجابة الأزرار للنقرات، والواجهة الرسومية، وترجمة الواجهة بما يشمل **تلميحات مجموعات النماذج وحدود الحصص (quota)**.
 - قد تبقى نصوص المواقع الخارجية والإضافات العشوائية ورسائل الخادم باللغة الإنجليزية.
 - يعتمد تسجيل الدخول والوصول إلى النماذج على حساب المستخدم وخدمة Google، وتطبيق الرقعة وحده لا يضمن الوصول إلى الخدمة.
 
 ## آلية العمل
 
-تستبدل الرقعة الإقليمية 23 موضعاً للسلسلة `ineligible` في ملف `language_server` المحلي بسلسلة مساوية لها في الطول. يرتبط بعض هذه المواضع بالحصص والخطط، لذا لم يُدرس التأثير المحتمل على تلك الميزات بشكل كامل. يتحقق المثبّت من الإصدار وبصمة الملف الأصلية والنتيجة النهائية، ويحتفظ بالملف الأصلي للاستعادة.
+تستبدل الرقعة الإقليمية 23 موضعاً للسلسلة `ineligible` في ملف `language_server.exe` المحلي بسلسلة مساوية لها في الطول. يرتبط بعض هذه المواضع بالحصص والخطط، لذا لم يُدرس التأثير المحتمل على تلك الميزات بشكل كامل. يتحقق المثبّت من الإصدار وبصمة الملف الأصلية والنتيجة النهائية، ويحتفظ بالملف الأصلي للاستعادة.
 
 في حزمة الترجمة (`Patch-RU`)، يضيف المعرّب القاموس ومحرك الترجمة إلى ملف `app.asar` داخل التطبيق المثبّت (بما في ذلك ترجمة الحوارات والحصص وتلميحات مجموعات النماذج). يُحفظ الملف الأصلي للاستعادة، ولا يتم تعديل بيانات مشاريعك أو محادثاتك.
 

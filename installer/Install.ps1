@@ -12,7 +12,7 @@ Add-Type -AssemblyName PresentationFramework
 Add-Type -AssemblyName PresentationCore
 Add-Type -AssemblyName WindowsBase
 
-Add-Type -ReferencedAssemblies System.Drawing, PresentationCore, WindowsBase -TypeDefinition @'
+Add-Type -ReferencedAssemblies System.Drawing, System.Windows.Forms, PresentationCore, WindowsBase -TypeDefinition @'
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
@@ -22,6 +22,12 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+
+public class Win32WindowOwner : System.Windows.Forms.IWin32Window {
+    private readonly IntPtr _hwnd;
+    public Win32WindowOwner(IntPtr hwnd) { _hwnd = hwnd; }
+    public IntPtr Handle { get { return _hwnd; } }
+}
 
 public static class RegionPatch {
     public static int Apply(byte[] data) {
@@ -503,20 +509,144 @@ function Get-FileSha256([string]$Path) {
     }
 }
 
-function Find-DefaultAntigravity {
-    $candidates = @(
+function Test-AntigravityDir([string]$Dir) {
+    if ([string]::IsNullOrWhiteSpace($Dir)) { return $false }
+    try {
+        $resolved = [IO.Path]::GetFullPath($Dir.Trim()).TrimEnd('\')
+        return ((Test-Path -LiteralPath (Join-Path $resolved 'Antigravity.exe')) -and
+                (Test-Path -LiteralPath (Join-Path $resolved 'resources\bin\language_server.exe')) -and
+                (Test-Path -LiteralPath (Join-Path $resolved 'resources\app.asar')))
+    } catch {
+        return $false
+    }
+}
+
+function Resolve-AntigravityDirCandidate([string]$RawPath) {
+    if ([string]::IsNullOrWhiteSpace($RawPath)) { return '' }
+    $clean = $RawPath.Trim()
+    if ($clean.StartsWith('"')) {
+        $endQ = $clean.IndexOf('"', 1)
+        if ($endQ -gt 1) { $clean = $clean.Substring(1, $endQ - 1) }
+    } elseif ($clean -match '^([^,]+\.(?:exe|cmd|bat))(?:\s|,|$)') {
+        $clean = $Matches[1]
+    }
+    $clean = $clean.Trim('"', ' ')
+    if ([string]::IsNullOrWhiteSpace($clean)) { return '' }
+    try {
+        if (Test-Path -LiteralPath $clean -PathType Leaf) {
+            $clean = Split-Path -Parent $clean
+        }
+    } catch { return '' }
+
+    $cur = $clean
+    for ($depth = 0; $depth -lt 3 -and -not [string]::IsNullOrWhiteSpace($cur); $depth++) {
+        if (Test-AntigravityDir $cur) {
+            return ([IO.Path]::GetFullPath($cur).TrimEnd('\'))
+        }
+        $cur = Split-Path -Parent $cur
+    }
+    return ''
+}
+
+function Find-AntigravityLocation {
+    $seen = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
+    $candidates = New-Object 'System.Collections.Generic.List[string]'
+
+    foreach ($p in @(
         (Join-Path $env:LOCALAPPDATA 'Programs\Antigravity'),
+        (Join-Path $env:LOCALAPPDATA 'Programs\Antigravity IDE'),
+        (Join-Path ([Environment]::GetFolderPath('LocalApplicationData')) 'Programs\Antigravity'),
         (Join-Path $env:ProgramFiles 'Antigravity'),
-        (Join-Path ${env:ProgramFiles(x86)} 'Antigravity')
-    ) | Where-Object { $_ }
-    foreach ($dir in $candidates) {
-        if ((Test-Path -LiteralPath (Join-Path $dir 'Antigravity.exe')) -and
-            (Test-Path -LiteralPath (Join-Path $dir 'resources\bin\language_server.exe')) -and
-            (Test-Path -LiteralPath (Join-Path $dir 'resources\app.asar'))) {
-            return $dir
+        (Join-Path ${env:ProgramFiles(x86)} 'Antigravity'),
+        (Join-Path $env:ProgramW6432 'Antigravity'),
+        'C:\Antigravity',
+        'D:\Antigravity',
+        'D:\Programs\Antigravity'
+    )) {
+        if (-not [string]::IsNullOrWhiteSpace($p) -and $seen.Add($p)) { [void]$candidates.Add($p) }
+    }
+
+    try {
+        $procs = if (Get-Command Get-CimInstance -ErrorAction SilentlyContinue) {
+            Get-CimInstance Win32_Process -Filter "Name='Antigravity.exe'" -ErrorAction SilentlyContinue
+        } else {
+            Get-WmiObject Win32_Process -Filter "Name='Antigravity.exe'" -ErrorAction SilentlyContinue
+        }
+        foreach ($proc in $procs) {
+            if ($proc.ExecutablePath -and $seen.Add($proc.ExecutablePath)) { [void]$candidates.Add($proc.ExecutablePath) }
+        }
+    } catch {}
+
+    foreach ($regRoot in @(
+        'HKCU:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*',
+        'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*',
+        'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*'
+    )) {
+        try {
+            $entries = Get-ItemProperty -Path $regRoot -ErrorAction SilentlyContinue | Where-Object {
+                $_.PSChildName -like '*Antigravity*' -or $_.DisplayName -like '*Antigravity*'
+            }
+            foreach ($entry in $entries) {
+                foreach ($val in @($entry.InstallLocation, $entry.DisplayIcon, $entry.UninstallString)) {
+                    if (-not [string]::IsNullOrWhiteSpace($val) -and $seen.Add($val)) { [void]$candidates.Add($val) }
+                }
+            }
+        } catch {}
+    }
+
+    foreach ($appKey in @(
+        'HKCU:\Software\Microsoft\Windows\CurrentVersion\App Paths\Antigravity.exe',
+        'HKLM:\Software\Microsoft\Windows\CurrentVersion\App Paths\Antigravity.exe'
+    )) {
+        try {
+            $ap = Get-ItemProperty -LiteralPath $appKey -ErrorAction SilentlyContinue
+            if ($ap) {
+                foreach ($val in @($ap.'(default)', $ap.Path)) {
+                    if (-not [string]::IsNullOrWhiteSpace($val) -and $seen.Add($val)) { [void]$candidates.Add($val) }
+                }
+            }
+        } catch {}
+    }
+
+    foreach ($cmdName in @('Antigravity.exe', 'antigravity')) {
+        try {
+            $cmd = Get-Command $cmdName -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($cmd -and $cmd.Source -and $seen.Add($cmd.Source)) { [void]$candidates.Add($cmd.Source) }
+        } catch {}
+    }
+
+    try {
+        $shell = New-Object -ComObject WScript.Shell
+        foreach ($lnkRoot in @(
+            (Join-Path $env:APPDATA 'Microsoft\Windows\Start Menu\Programs'),
+            (Join-Path $env:ProgramData 'Microsoft\Windows\Start Menu\Programs'),
+            ([Environment]::GetFolderPath('Desktop')),
+            ([Environment]::GetFolderPath('CommonDesktopDirectory'))
+        )) {
+            if ([string]::IsNullOrWhiteSpace($lnkRoot) -or -not (Test-Path -LiteralPath $lnkRoot)) { continue }
+            $lnks = Get-ChildItem -LiteralPath $lnkRoot -Filter '*Antigravity*.lnk' -Recurse -ErrorAction SilentlyContinue | Select-Object -First 8
+            foreach ($lnk in $lnks) {
+                try {
+                    $sc = $shell.CreateShortcut($lnk.FullName)
+                    if ($sc.TargetPath -and $seen.Add($sc.TargetPath)) { [void]$candidates.Add($sc.TargetPath) }
+                } catch {}
+            }
+        }
+    } catch {}
+
+    foreach ($raw in $candidates) {
+        $resolved = Resolve-AntigravityDirCandidate $raw
+        if (-not [string]::IsNullOrWhiteSpace($resolved)) {
+            return [pscustomobject]@{ Found = $true; Path = $resolved }
         }
     }
-    return (Join-Path $env:LOCALAPPDATA 'Programs\Antigravity')
+    return [pscustomobject]@{ Found = $false; Path = '' }
+}
+
+function Find-DefaultAntigravity {
+    $res = Find-AntigravityLocation
+    if ($res.Found) { return $res.Path }
+    return ''
 }
 
 function Get-BackupDir([string]$TargetApp) {
@@ -536,7 +666,7 @@ function Get-BackupDir([string]$TargetApp) {
 
 function Test-AppTarget([string]$TargetApp) {
     if ([string]::IsNullOrWhiteSpace($TargetApp)) {
-        throw 'Укажите папку с установленным Antigravity 2.37.0.'
+        throw 'Расположение Antigravity не найдено. Выберите папку с установленным Antigravity 2.37.0.'
     }
     $exe = Join-Path $TargetApp 'Antigravity.exe'
     $server = Join-Path $TargetApp 'resources\bin\language_server.exe'
@@ -777,7 +907,9 @@ function Get-InstallStatus([string]$TargetApp) {
     }
 }
 
-$targetDir = if ($AppPath) { $AppPath } else { Find-DefaultAntigravity }
+$explicitPath = -not [string]::IsNullOrWhiteSpace($AppPath)
+$detected = if ($explicitPath) { [pscustomobject]@{ Found = $true; Path = $AppPath } } else { Find-AntigravityLocation }
+$targetDir = $detected.Path
 
 if ($Action -ne 'gui') {
     switch ($Action) {
@@ -869,7 +1001,8 @@ $subHintText = if ($WithRussian) { 'Windows x64 · Откройте папку �
     <Grid x:Name="DragSurface" Width="$W" Height="$H" Background="Transparent" UseLayoutRounding="True" SnapsToDevicePixels="True">
         <Image x:Name="SceneImg" Stretch="Fill" RenderOptions.BitmapScalingMode="HighQuality"/>
         <Border Margin="36,36,36,36" CornerRadius="30" Background="Transparent">
-            <Grid Margin="22,22,22,20">
+            <Grid>
+                <Grid Margin="22,22,22,20">
                 <!-- Header Row -->
                 <Grid VerticalAlignment="Top" Height="54">
                     <Grid.ColumnDefinitions>
@@ -978,6 +1111,57 @@ $subHintText = if ($WithRussian) { 'Windows x64 · Откройте папку �
                            Foreground="#E6FFFFFF" FontSize="11"
                            Effect="{StaticResource CrispTextShadow}"
                            Text="Резервные копии оригиналов сохраняются автоматически · VPN может потребоваться для входа"/>
+                </Grid>
+
+                <!-- Auto-detection failure prompt menu -->
+                <Border x:Name="NotFoundOverlay" Visibility="Collapsed" CornerRadius="30"
+                        Background="#EB070B16" BorderBrush="#99FFFFFF" BorderThickness="1">
+                    <Grid Margin="22,22,22,20">
+                        <Button Width="32" Height="32" HorizontalAlignment="Right" VerticalAlignment="Top" Cursor="Hand"
+                                x:Name="ModalCloseBtn" Template="{StaticResource GlassButtonTemplate}"
+                                FocusVisualStyle="{x:Null}" Background="Transparent" BorderThickness="0" ToolTip="Закрыть">
+                            <TextBlock Text="✕" Foreground="#FFFFFFFF" FontSize="12.5" FontWeight="SemiBold"
+                                       Effect="{StaticResource CrispTextShadow}"/>
+                        </Button>
+                        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="460" Margin="10,6,10,6">
+                            <Border Width="50" Height="50" CornerRadius="16" HorizontalAlignment="Center"
+                                    BorderThickness="1" BorderBrush="#99FFFFFF" Margin="0,0,0,16">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                        <GradientStop Color="#E6FF9F0A" Offset="0"/>
+                                        <GradientStop Color="#E6FF5E3A" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                                <TextBlock Text="!" Foreground="#FFFFFFFF" FontSize="24" FontWeight="Bold"
+                                           HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           Effect="{StaticResource CrispTextShadow}"/>
+                            </Border>
+                            <TextBlock Text="Расположение Antigravity не найдено" Foreground="#FFFFFFFF"
+                                       FontSize="19" FontWeight="SemiBold" HorizontalAlignment="Center"
+                                       TextAlignment="Center" Effect="{StaticResource CrispTextShadow}"/>
+                            <TextBlock Text="Автоматически определить путь к Antigravity при запуске не удалось. Выберите папку установки вручную (где находится файл Antigravity.exe)."
+                                       Foreground="#E6F2FF" FontSize="13" TextWrapping="Wrap" TextAlignment="Center"
+                                       Margin="0,10,0,0" Effect="{StaticResource CrispTextShadow}"/>
+                            <TextBlock x:Name="ModalHintText" Visibility="Collapsed"
+                                       Foreground="#FFD60A" FontSize="12" TextWrapping="Wrap" TextAlignment="Center"
+                                       Margin="0,12,0,0" Effect="{StaticResource CrispTextShadow}"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,22,0,0">
+                                <Button Width="212" Height="46" Cursor="Hand"
+                                        x:Name="ModalBrowseBtn" Template="{StaticResource GlassButtonTemplate}"
+                                        FocusVisualStyle="{x:Null}" Background="Transparent" BorderThickness="0">
+                                    <TextBlock Text="ВЫБРАТЬ ПАПКУ…" Foreground="#FFFFFFFF" FontSize="13.5" FontWeight="Bold"
+                                               Effect="{StaticResource CrispTextShadow}"/>
+                                </Button>
+                                <Button Width="182" Height="46" Margin="14,0,0,0" Cursor="Hand"
+                                        x:Name="ModalManualBtn" Template="{StaticResource GlassButtonTemplate}"
+                                        FocusVisualStyle="{x:Null}" Background="Transparent" BorderThickness="0">
+                                    <TextBlock Text="УКАЗАТЬ ВРУЧНУЮ" Foreground="#FFFFFFFF" FontSize="13" FontWeight="SemiBold"
+                                               Effect="{StaticResource CrispTextShadow}"/>
+                                </Button>
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+                </Border>
             </Grid>
         </Border>
     </Grid>
@@ -997,11 +1181,19 @@ $PathBox = $win.FindName('PathBox'); $PathBox.Text = $targetDir
 $StatusDot = $win.FindName('StatusDot')
 $StatusText = $win.FindName('StatusText')
 $BusyBar = $win.FindName('BusyBar')
+$NotFoundOverlay = $win.FindName('NotFoundOverlay')
+$ModalCloseBtn = $win.FindName('ModalCloseBtn')
+$ModalBrowseBtn = $win.FindName('ModalBrowseBtn')
+$ModalManualBtn = $win.FindName('ModalManualBtn')
+$ModalHintText = $win.FindName('ModalHintText')
 
-$CloseBtn.Tag   = [pscustomobject]@{ Normal = $btnCloseNorm; Hover = $btnCloseHov; Pressed = $btnClosePress }
-$BrowseBtn.Tag  = [pscustomobject]@{ Normal = $btnMiniNorm;  Hover = $btnMiniHov;  Pressed = $btnMiniPress }
-$InstallBtn.Tag = [pscustomobject]@{ Normal = $btnPriNorm;   Hover = $btnPriHov;   Pressed = $btnPriPress }
-$RestoreBtn.Tag = [pscustomobject]@{ Normal = $btnSecNorm;   Hover = $btnSecHov;   Pressed = $btnSecPress }
+$CloseBtn.Tag       = [pscustomobject]@{ Normal = $btnCloseNorm; Hover = $btnCloseHov; Pressed = $btnClosePress }
+$ModalCloseBtn.Tag  = [pscustomobject]@{ Normal = $btnCloseNorm; Hover = $btnCloseHov; Pressed = $btnClosePress }
+$BrowseBtn.Tag      = [pscustomobject]@{ Normal = $btnMiniNorm;  Hover = $btnMiniHov;  Pressed = $btnMiniPress }
+$InstallBtn.Tag     = [pscustomobject]@{ Normal = $btnPriNorm;   Hover = $btnPriHov;   Pressed = $btnPriPress }
+$RestoreBtn.Tag     = [pscustomobject]@{ Normal = $btnSecNorm;   Hover = $btnSecHov;   Pressed = $btnSecPress }
+$ModalBrowseBtn.Tag = [pscustomobject]@{ Normal = $btnPriNorm;   Hover = $btnPriHov;   Pressed = $btnPriPress }
+$ModalManualBtn.Tag = [pscustomobject]@{ Normal = $btnSecNorm;   Hover = $btnSecHov;   Pressed = $btnSecPress }
 
 function Test-InteractiveAncestor($node) {
     $cur = $node
@@ -1046,18 +1238,55 @@ Update-LiveStatus
 $PathBox.Add_LostFocus({ if ($null -eq $script:Worker) { Update-LiveStatus } })
 $win.Add_Activated({ if ($null -eq $script:Worker) { Update-LiveStatus } })
 
+function Select-AntigravityFolder {
+    $dlg = New-Object System.Windows.Forms.FolderBrowserDialog
+    $dlg.Description = 'Выберите папку с установленным Antigravity (где находится Antigravity.exe)'
+    $dlg.ShowNewFolderButton = $false
+    $cur = $PathBox.Text.Trim()
+    if (-not [string]::IsNullOrWhiteSpace($cur) -and (Test-Path -LiteralPath $cur)) {
+        $dlg.SelectedPath = $cur
+    } else {
+        $progDir = Join-Path $env:LOCALAPPDATA 'Programs'
+        if (Test-Path -LiteralPath $progDir) { $dlg.SelectedPath = $progDir }
+    }
+    $owner = New-Object Win32WindowOwner((New-Object System.Windows.Interop.WindowInteropHelper($win)).Handle)
+    $result = $dlg.ShowDialog($owner)
+    if ($result -eq [System.Windows.Forms.DialogResult]::OK) {
+        $picked = $dlg.SelectedPath
+        $normalized = Resolve-AntigravityDirCandidate $picked
+        if (-not [string]::IsNullOrWhiteSpace($normalized)) { $picked = $normalized }
+        $PathBox.Text = $picked
+        Update-LiveStatus
+        return $picked
+    }
+    return $null
+}
+
 $BrowseBtn.Add_Click({
     if (-not $BrowseBtn.IsEnabled) { return }
-    $dlg = New-Object System.Windows.Forms.OpenFileDialog
-    $dlg.Title = 'Выберите Antigravity.exe в папке установки'
-    $dlg.Filter = 'Antigravity (Antigravity.exe)|Antigravity.exe'
-    $dlg.FileName = 'Antigravity.exe'
-    if (Test-Path -LiteralPath $PathBox.Text.Trim()) { $dlg.InitialDirectory = $PathBox.Text.Trim() }
-    if ($dlg.ShowDialog() -eq [System.Windows.Forms.DialogResult]::OK) {
-        $PathBox.Text = Split-Path -Parent $dlg.FileName
-        Update-LiveStatus
+    [void](Select-AntigravityFolder)
+})
+
+$ModalCloseBtn.Add_Click({ $win.Close() })
+$ModalManualBtn.Add_Click({
+    $NotFoundOverlay.Visibility = 'Collapsed'
+    $PathBox.Focus()
+})
+$ModalBrowseBtn.Add_Click({
+    $picked = Select-AntigravityFolder
+    if ([string]::IsNullOrWhiteSpace($picked)) { return }
+    if (Test-AntigravityDir $picked) {
+        $ModalHintText.Visibility = 'Collapsed'
+        $NotFoundOverlay.Visibility = 'Collapsed'
+    } else {
+        $ModalHintText.Text = "В выбранной папке ($picked) не найдена установка Antigravity. Выберите папку с Antigravity.exe."
+        $ModalHintText.Visibility = 'Visible'
     }
 })
+
+if ((-not $explicitPath) -and (-not $detected.Found)) {
+    $NotFoundOverlay.Visibility = 'Visible'
+}
 
 $script:Worker = $null
 $script:Timer = New-Object System.Windows.Threading.DispatcherTimer
