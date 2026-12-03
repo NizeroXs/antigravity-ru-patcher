@@ -26,6 +26,7 @@ def zipfile_info(name, executable):
     return info
 
 for folder in ('Antigravity-Patch-2.37.0-Windows-x64', 'Antigravity-Patch-RU-2.37.0-Windows-x64'):
+    shutil.copy2(root / 'LICENSE', dist / folder / 'LICENSE.txt')
     archive(dist / folder, releases / (folder + '.zip'))
 
 for arch in ('x64', 'arm64'):
@@ -34,6 +35,7 @@ for arch in ('x64', 'arm64'):
         name = f'Antigravity-{suffix}-2.37.0-Linux-{arch}'
         stage = dist / name
         stage.mkdir(exist_ok=True)
+        shutil.copy2(root / 'LICENSE', stage / 'LICENSE.txt')
         for filename in ('installer.py', 'УСТАНОВИТЬ.sh'):
             shutil.copy2(root / 'linux' / filename, stage / filename)
         shutil.copy2(root / 'linux' / ('mode.' + mode), stage / 'mode.txt')
@@ -59,6 +61,7 @@ for arch in ('x64', 'arm64'):
         stage = dist / name
         macos = stage / 'macos'
         macos.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(root / 'LICENSE', stage / 'LICENSE.txt')
         shutil.copy2(root / 'macos/installer.py', macos / 'installer.py')
         shutil.copy2(root / 'macos/README.md', macos / 'README.md')
         (macos / 'mode.txt').write_text(mode + '\n', encoding='utf-8')

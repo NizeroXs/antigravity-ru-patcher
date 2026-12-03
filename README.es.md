@@ -4,6 +4,8 @@
 
 Este paquete está preparado para **Antigravity App 2.37.0**. Puedes descargar el parche regional por separado o junto con la traducción de la interfaz al ruso. Los botones y mensajes del instalador están actualmente en ruso.
 
+> En los países no admitidos suele ser necesario un VPN. El VPN y este parche no garantizan el acceso y Google no los considera métodos oficiales.
+
 Cuba, Rusia, Bielorrusia y otros países no figuran actualmente en la lista oficial de disponibilidad de Antigravity. El inicio de sesión y las respuestas de los modelos dependen de la cuenta y del servicio de Google. El parche no garantiza el acceso. [Preguntas frecuentes de Antigravity](https://antigravity.google/docs/faq)
 
 ## Instalación
