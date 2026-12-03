@@ -42,10 +42,11 @@ function run(argv) {
     let activeErrPipe = null;
     let webView = null;
     let lastSeq = 0;
+    let inTick = false;
     const smokeOut = ObjC.deepUnwrap($.NSProcessInfo.processInfo.environment).AGY_GUI_SMOKE_OUT || '';
 
     function evalJS(code) {
-        webView.evaluateJavaScriptCompletionHandler(code, $());
+        webView.evaluateJavaScriptCompletionHandler(code, function () {});
     }
 
     function parseCoreResult(rawOut, rawErr) {
@@ -134,31 +135,37 @@ function run(argv) {
             'tick:': {
                 types: ['void', ['id']],
                 implementation: function () {
-                    const titleObj = webView ? webView.title : null;
-                    const titleStr = (titleObj && !titleObj.isNil()) ? titleObj.js : '';
-                    if (titleStr.startsWith('AGYMSG:')) {
-                        const rest = titleStr.slice(7);
-                        const colonIdx = rest.indexOf(':');
-                        if (colonIdx > 0) {
-                            const seq = Number(rest.slice(0, colonIdx));
-                            if (seq > lastSeq) {
-                                lastSeq = seq;
-                                const msg = JSON.parse(rest.slice(colonIdx + 1));
-                                evalJS('window.__agyAck(' + seq + ');');
-                                handleMessage(msg);
+                    if (inTick) return;
+                    inTick = true;
+                    try {
+                        const titleObj = webView ? webView.title : null;
+                        const titleStr = (titleObj && !titleObj.isNil()) ? titleObj.js : '';
+                        if (titleStr.startsWith('AGYMSG:')) {
+                            const rest = titleStr.slice(7);
+                            const colonIdx = rest.indexOf(':');
+                            if (colonIdx > 0) {
+                                const seq = Number(rest.slice(0, colonIdx));
+                                if (seq > lastSeq) {
+                                    lastSeq = seq;
+                                    const msg = JSON.parse(rest.slice(colonIdx + 1));
+                                    evalJS('window.__agyAck(' + seq + ');');
+                                    handleMessage(msg);
+                                }
                             }
                         }
+                        if (!activeTask || activeTask.isRunning) return;
+                        const outData = activePipe.fileHandleForReading.readDataToEndOfFile;
+                        const errData = activeErrPipe.fileHandleForReading.readDataToEndOfFile;
+                        const rawOut = $.NSString.alloc.initWithDataEncoding(outData, $.NSUTF8StringEncoding).js || '';
+                        const rawErr = $.NSString.alloc.initWithDataEncoding(errData, $.NSUTF8StringEncoding).js || '';
+                        activeTask = null;
+                        activePipe = null;
+                        activeErrPipe = null;
+                        const parsed = parseCoreResult(rawOut, rawErr);
+                        evalJS('window.setBusy(false); window.applyStatus(' + JSON.stringify(parsed) + ');');
+                    } finally {
+                        inTick = false;
                     }
-                    if (!activeTask || activeTask.isRunning) return;
-                    const outData = activePipe.fileHandleForReading.readDataToEndOfFile;
-                    const errData = activeErrPipe.fileHandleForReading.readDataToEndOfFile;
-                    const rawOut = $.NSString.alloc.initWithDataEncoding(outData, $.NSUTF8StringEncoding).js || '';
-                    const rawErr = $.NSString.alloc.initWithDataEncoding(errData, $.NSUTF8StringEncoding).js || '';
-                    activeTask = null;
-                    activePipe = null;
-                    activeErrPipe = null;
-                    const parsed = parseCoreResult(rawOut, rawErr);
-                    evalJS('window.setBusy(false); window.applyStatus(' + JSON.stringify(parsed) + ');');
                 }
             }
         }

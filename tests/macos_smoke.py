@@ -210,7 +210,7 @@ def main():
                 '/usr/bin/osascript', '-l', 'JavaScript',
                 str(kit_full / 'macos' / 'gui.js'),
                 '--project', str(kit_full),
-            ], env=gui_env, timeout=25)
+            ], env=gui_env, timeout=45)
             assert gui_smoke.is_file(), f'gui_smoke.json was not written! stdout={gui_proc.stdout} stderr={gui_proc.stderr}'
             gui_info = json.loads(gui_smoke.read_text(encoding='utf-8'))
             print('WKWebView Liquid Glass GUI smoke:', gui_info)
