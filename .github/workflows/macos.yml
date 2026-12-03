@@ -34,7 +34,7 @@ jobs:
       - name: Download original Antigravity
         run: |
           curl --fail --location --retry 3 'https://storage.googleapis.com/antigravity-public/antigravity-hub/2.37.0-6712985268387840/${{ matrix.arch }}/Antigravity.dmg' -o "$RUNNER_TEMP/antigravity.dmg"
-          echo '${{ matrix.archive_hash }}  '"$RUNNER_TEMP/antigravity.dmg" | shasum -a 256 -c
+          python3 -c 'import hashlib, sys; got = hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest(); assert got == sys.argv[2], f"DMG sha mismatch: {got} != {sys.argv[2]}"' "$RUNNER_TEMP/antigravity.dmg" '${{ matrix.archive_hash }}'
           mkdir "$RUNNER_TEMP/mount"
           hdiutil attach -nobrowse -readonly -mountpoint "$RUNNER_TEMP/mount" "$RUNNER_TEMP/antigravity.dmg"
       - name: Run full macOS verification (install, repeat, rollback, launch, Keychain, auth & signature)

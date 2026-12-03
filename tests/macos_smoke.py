@@ -144,7 +144,9 @@ def main():
         print('Install region #1:', res_reg1)
         assert res_reg1['ok']
         run(['/usr/bin/codesign', '--verify', '--deep', '--strict', str(app)])
-        assert sha256_file(app / 'Contents/Resources/bin/language_server') == SERVERS[orig_server]
+        run(['/usr/bin/codesign', '--verify', '--strict', str(app / 'Contents/Resources/bin/language_server')])
+        srv_bytes = (app / 'Contents/Resources/bin/language_server').read_bytes()
+        assert srv_bytes.count(b'inexigible') == 23 and b'ineligible' not in srv_bytes
         assert sha256_file(app / 'Contents/Resources/app.asar') == ASAR_ORIGINAL
         assert entitlements(app).get(LIBRARY_EXCEPTION) is True
 
@@ -168,6 +170,7 @@ def main():
         print('Cross-variant region over full:', res_reg_over_full)
         assert res_reg_over_full['ok']
         assert sha256_file(app / 'Contents/Resources/app.asar') == ASAR_ORIGINAL
+        assert (app / 'Contents/Resources/bin/language_server').read_bytes().count(b'inexigible') == 23
 
         res_restore_mid = run_core(kit_region, 'restore', 'region', app, env)
         print('Mid restore:', res_restore_mid)
