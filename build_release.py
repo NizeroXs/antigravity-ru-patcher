@@ -1,27 +1,46 @@
 from pathlib import Path
 from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
+import argparse
 import hashlib
+import json
 import os
 import shutil
+import tempfile
 
 ROOT = Path(__file__).resolve().parent
 DIST = ROOT / 'dist'
 RELEASES = DIST / 'releases'
 RELEASES.mkdir(parents=True, exist_ok=True)
-NODE_ROOT = ROOT.parent / 'work' / 'node-runtimes'
+MANIFEST = json.loads((ROOT / 'release-manifest.json').read_text(encoding='utf-8'))
+VERSION = MANIFEST['version']
 
 
-def resolve_node_exe():
-    env_path = os.environ.get('NODE_WIN_X64_EXE')
-    if env_path and Path(env_path).is_file():
-        return Path(env_path)
-    local_node = NODE_ROOT / 'node-win-x64.exe'
-    if local_node.is_file():
-        return local_node
-    which_node = shutil.which('node')
-    if which_node and Path(which_node).is_file():
-        return Path(which_node)
-    raise RuntimeError(f'Missing Windows x64 Node binary (checked {local_node} and PATH)')
+def sha256(path):
+    digest = hashlib.sha256()
+    with path.open('rb') as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b''):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def resolve_node_exe(arch, override):
+    candidates = []
+    if override:
+        candidates.append(Path(override))
+    env_path = os.environ.get('NODE_WIN_' + arch.upper() + '_EXE')
+    if env_path:
+        candidates.append(Path(env_path))
+    candidates.extend([
+        ROOT.parent / 'node-runtimes' / f'node-win-{arch}.exe',
+        ROOT.parent / 'work' / 'node-runtimes' / f'node-win-{arch}.exe',
+    ])
+    if arch == 'x64' and shutil.which('node'):
+        candidates.append(Path(shutil.which('node')))
+    expected = MANIFEST['windows'][arch]['node_sha256']
+    for candidate in candidates:
+        if candidate.is_file() and sha256(candidate) == expected:
+            return candidate
+    raise RuntimeError(f'Не найден проверенный Node.js {arch} 24.21.0. Укажите --node-{arch} или NODE_WIN_{arch.upper()}_EXE.')
 
 
 def zipfile_info(name, executable):
@@ -56,14 +75,6 @@ def copy_localization(dest_dir):
     )
 
 
-def reset_stage(name):
-    stage = DIST / name
-    if stage.exists():
-        shutil.rmtree(stage)
-    stage.mkdir(parents=True, exist_ok=True)
-    return stage
-
-
 def write_utf8_bom_crlf(path, text):
     normalized = text.replace('\r\n', '\n').replace('\n', '\r\n')
     path.write_bytes(b'\xef\xbb\xbf' + normalized.encode('utf-8'))
@@ -76,7 +87,7 @@ def copy_with_crlf(src, dst, *, bom=False):
     dst.write_bytes(prefix + normalized.encode('utf-8'))
 
 
-def build_windows():
+def build_windows(arch, node_exe, staging):
     win_readme = (
         'ПРОЧИТАЙ МЕНЯ!\n\n'
         '1. ЗАКРОЙ ANTIGRAVITY!\n'
@@ -84,19 +95,23 @@ def build_windows():
         '3. ПУТЬ К ANTIGRAVITY ОПРЕДЕЛЯЕТСЯ АВТОМАТИЧЕСКИ; ЕСЛИ ОН НЕ НАЙДЕН, ВЫБЕРИ ПАПКУ ВРУЧНУЮ!\n'
         '4. НАЖМИ «УСТАНОВИТЬ» И ДОЖДИСЬ СООБЩЕНИЯ «ГОТОВО»!\n\n'
         'ЧТОБЫ ВЕРНУТЬ ОРИГИНАЛ, ЗАПУСТИ «УСТАНОВИТЬ.VBS» СНОВА И НАЖМИ «ВОССТАНОВИТЬ»!\n'
-        'ЭТОТ КОМПЛЕКТ ПРЕДНАЗНАЧЕН ДЛЯ ANTIGRAVITY 2.37.0 И WINDOWS 10 И 11 X64!\n\n'
+        f'ЭТОТ КОМПЛЕКТ ПРЕДНАЗНАЧЕН ДЛЯ ANTIGRAVITY {VERSION} И WINDOWS 10 И 11 {arch.upper()}!\n\n'
         'ДЛЯ ПОЛЬЗОВАТЕЛЕЙ ИЗ РОССИИ И БЕЛАРУСИ ОБЫЧНО НУЖЕН РАБОЧИЙ VPN!\n'
         'УСПЕШНЫЙ ВХОД ЗАВИСИТ ОТ GOOGLE И НЕ ГАРАНТИРОВАН!\n'
     )
     wallpaper = ROOT / 'assets' / 'oled-planet.jpg'
     if not wallpaper.is_file():
         raise RuntimeError(f'Missing wallpaper image: {wallpaper}')
+    outputs = []
     for mode in ('region', 'full'):
         suffix = 'Patch-RU' if mode == 'full' else 'Patch'
-        name = f'Antigravity-{suffix}-2.37.0-Windows-x64'
-        stage = reset_stage(name)
+        name = f'Antigravity-{suffix}-{VERSION}-Windows-{arch}'
+        stage = staging / name
+        stage.mkdir()
         shutil.copy2(ROOT / 'LICENSE', stage / 'LICENSE.txt')
+        shutil.copy2(ROOT / 'release-manifest.json', stage / 'release-manifest.json')
         copy_with_crlf(ROOT / 'installer' / 'Install.ps1', stage / 'Install.ps1', bom=True)
+        copy_with_crlf(ROOT / 'installer' / 'Conflicts.ps1', stage / 'Conflicts.ps1', bom=True)
         copy_with_crlf(ROOT / 'installer' / 'УСТАНОВИТЬ.vbs', stage / 'УСТАНОВИТЬ.vbs', bom=False)
         shutil.copy2(wallpaper, stage / 'oled-planet.jpg')
         write_utf8_bom_crlf(stage / 'ПРОЧИТАЙ МЕНЯ!.txt', win_readme)
@@ -104,21 +119,43 @@ def build_windows():
             copy_localization(stage)
             runtime = stage / 'runtime'
             runtime.mkdir(exist_ok=True)
-            node_exe = resolve_node_exe()
             shutil.copy2(node_exe, runtime / 'node.exe')
             shutil.copy2(ROOT / 'licenses' / 'NODE-LICENSE.txt', runtime / 'LICENSE.txt')
-        archive(stage, RELEASES / f'{name}.zip')
+        temporary = staging / f'{name}.zip'
+        archive(stage, temporary)
+        output = RELEASES / f'{name}.zip'
+        os.replace(temporary, output)
+        outputs.append(output)
+    return outputs
 
 
 def main():
-    for old_file in RELEASES.iterdir():
-        if old_file.is_file():
-            old_file.unlink()
-    build_windows()
-    print('Release files built in', RELEASES)
-    for zip_path in sorted(RELEASES.glob('*.zip'), key=lambda p: p.name):
-        digest = hashlib.sha256(zip_path.read_bytes()).hexdigest()
-        print(f'{digest}  {zip_path.name} ({zip_path.stat().st_size} bytes)')
+    parser = argparse.ArgumentParser(description='Сборка Windows-комплектов Antigravity.')
+    parser.add_argument('--arch', choices=('x64', 'arm64', 'all'), default='all')
+    parser.add_argument('--node-x64', help='Путь к Node.js Windows x64 24.21.0')
+    parser.add_argument('--node-arm64', help='Путь к Node.js Windows ARM64 24.21.0')
+    args = parser.parse_args()
+    arches = ('x64', 'arm64') if args.arch == 'all' else (args.arch,)
+    overrides = {'x64': args.node_x64, 'arm64': args.node_arm64}
+    nodes = {arch: resolve_node_exe(arch, overrides[arch]) for arch in arches}
+    stage = Path(tempfile.mkdtemp(prefix='release-build-', dir=DIST)).resolve()
+    if stage.parent != DIST.resolve():
+        raise RuntimeError('Временная папка оказалась вне каталога сборки.')
+    try:
+        if args.arch == 'all':
+            for stale in RELEASES.iterdir():
+                if stale.is_file():
+                    stale.unlink()
+        outputs = []
+        for arch in arches:
+            outputs.extend(build_windows(arch, nodes[arch], stage))
+        print('Release files built in', RELEASES)
+        for zip_path in outputs:
+            print(f'{sha256(zip_path)}  {zip_path.name} ({zip_path.stat().st_size} bytes)')
+    finally:
+        if stage.is_symlink() or stage.resolve().parent != DIST.resolve() or not stage.name.startswith('release-build-'):
+            raise RuntimeError(f'Отказ от удаления неожиданного пути: {stage}')
+        shutil.rmtree(stage)
 
 
 if __name__ == '__main__':

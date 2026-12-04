@@ -8,7 +8,7 @@ const {patchVisibleLiterals} = require('./native.cjs');
 
 const marker = '/* ANTIGRAVITY-LOCAL-RU */';
 const {localizationVersion} = require('./supported.json');
-const nativeFiles = /^dist\/(?:main|tray|ipcHandlers|loadingOverlay|provisionSplash|customWindowControls|deviceChooser|cablev2|webauthn|webviewPopupSecurity|permissionGuide|ideInstall\/wizardHtml|remote\/(?:disconnectedPage|sshErrorText|sshPrompts|sshPromptPreload))\.js$/;
+const nativeFiles = /^dist\/(?:main|tray|ipcHandlers|loadingOverlay|provisionSplash|customWindowControls|deviceChooser|cablev2|webauthn|webviewPopupSecurity|permissionGuide|ideInstall\/wizardHtml|computer\/desktopTrayController|remote\/(?:disconnectedPage|sshErrorText|sshPrompts|sshPromptPreload))\.js$/;
 const readJson = name => JSON.parse(fs.readFileSync(path.join(__dirname, name), 'utf8'));
 
 function replaceAnchor(source, needle, replacement, expected = 1) {

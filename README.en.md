@@ -37,7 +37,7 @@
 
 [Русский](README.md) · [English](README.en.md) · [Беларуская](README.be.md) · [简体中文](README.zh-CN.md) · [فارسی](README.fa.md) · [العربية](README.ar.md) · [Español](README.es.md) · [한국어](README.ko.md) · [မြန်မာ](README.my.md) · [پښتو](README.ps.md)
 
-This kit targets **Antigravity App 2.37.0** exclusively on **Windows 10 and Windows 11 x64 (AMD64)**. You can install the regional patch alone (`Patch`) or together with the Russian interface translation (`Patch-RU`). The installer features a crystal-clear **iOS 27 Liquid Glass** UI over an OLED planet backdrop, automatically detects the Antigravity path at launch (and displays a prompt to choose the folder manually if not found), and supports repeat installation, variant switching (`Patch` ↔ `Patch-RU`), and full rollback.
+This kit targets **Antigravity App 2.38.0** on **Windows 10 and 11 (x64 and ARM64)**. Install the regional patch alone (`Patch`) or with the Russian interface translation (`Patch-RU`). The installer features a refractive **iOS 27 Liquid Glass** UI over an OLED planet backdrop, automatically detects the Antigravity path (or lets you pick it manually), and supports repeat installs, variant switching (`Patch` ↔ `Patch-RU`), and rollback. ARM64 verification is limited: operation on a physical ARM64 device has not been tested.
 
 > **For users in unsupported countries:** a working VPN is usually required. Google's official Antigravity list does not include Russia, Belarus, mainland China, Iran, Syria, Afghanistan, North Korea, Myanmar, or Cuba. Google checks both account country and location. Successful account operation and model responses depend on Google's checks. [Google's list](https://antigravity.google/docs/faq).
 
@@ -50,11 +50,12 @@ This kit targets **Antigravity App 2.37.0** exclusively on **Windows 10 and Wind
 
 ## Which file to download
 
-Each release includes **exactly two** archives in **Assets** for **Windows 10 / 11 x64**:
+Four archives are planned for version 2.38.0 in **Assets**. Check your computer architecture under Settings → System → About → System type:
 
 | System | Regional patch only | Patch and Russian language |
 | --- | --- | --- |
-| Windows 11 / 10 (x86-64 / AMD64) | `Antigravity-Patch-2.37.0-Windows-x64.zip` | `Antigravity-Patch-RU-2.37.0-Windows-x64.zip` |
+| Windows 11 / 10 (x86-64 / AMD64) | `Antigravity-Patch-2.38.0-Windows-x64.zip` | `Antigravity-Patch-RU-2.38.0-Windows-x64.zip` |
+| Windows 11 / 10 (ARM64) | `Antigravity-Patch-2.38.0-Windows-arm64.zip` | `Antigravity-Patch-RU-2.38.0-Windows-arm64.zip` |
 
 No additional dependencies are required—everything needed is bundled in the archive.
 
@@ -64,25 +65,30 @@ No additional dependencies are required—everything needed is bundled in the ar
 2. Download the **patch-only** archive (`Patch`) or the **patch with Russian translation** archive (`Patch-RU`).
 3. Close Antigravity.
 4. **Fully extract the ZIP archive** into a separate folder (right-click the ZIP → **Extract All**; do not run files directly from inside the archive).
-5. Open the extracted folder and launch **УСТАНОВИТЬ.vbs**. The installer automatically locates Antigravity; if it is not found, a menu appears prompting you to select the folder manually (or click **Выбрать…**). Then click **УСТАНОВИТЬ**.
+5. Open the extracted folder and launch **УСТАНОВИТЬ.vbs**. The installer automatically locates Antigravity; if it is not found, a menu appears prompting you to select the folder manually (or click **Выбрать…**). Then click **Установить**.
 6. Once the success message appears, start Antigravity.
 
 Google does not list Russia or Belarus as supported countries. VPN and this patch are not an official access method, and access to models depends on Google's account and service checks. [Antigravity FAQ](https://antigravity.google/docs/faq).
 
 ## Restore the original files
 
-Close Antigravity, launch **УСТАНОВИТЬ.vbs** again from the extracted folder, and click **ВОССТАНОВИТЬ**. Full backups of the original files created during installation are used for rollback.
+Close Antigravity, launch **УСТАНОВИТЬ.vbs** again from the extracted folder, and click **Восстановить**. Full backups of the original files created during installation are used for rollback.
 
 ## Compatibility and verification
 
-- Supports **Antigravity App 2.37.0** exclusively on **Windows 10 and Windows 11 x64 (AMD64)**. Other versions may contain different files—the installer verifies the version and checksums and stops on any mismatch. After an Antigravity update, a kit for the new version will be required.
-- Verified on **Windows 11 / 10 x64**: automatic Antigravity path detection and the manual folder-selection prompt when not found, real installations of both variants (`Patch` and `Patch-RU`), repeat installation, variant switching, rollback, write-permission blocking, clickable Liquid Glass buttons, and interface translation including **tooltips/hints for model groups and quota limits**.
-- External websites, arbitrary plugins, and server messages may remain in English.
-- Login and model access depend on your Google account and Google's service. Applying the patch alone does not guarantee service access.
+- Targets Antigravity App **2.38.0** on **Windows 10 and 11 (x64 and ARM64)**. Other versions may require updates; the installer verifies versions and SHA-256 hashes and refuses unknown files.
+- **Windows x64:** verified on an isolated copy (auto-detection, Liquid Glass UI, install, repeat install, variant switch, rollback, and read-only rejection).
+- **ARM64:** all four ZIP archives build and package cleanly, and the binary `language_server.exe` patch and `app.asar` translation were verified offline on an x64 host; **it has not been tested on physical ARM64 hardware**.
+- Model names (`Claude`, `Opus`, `Sonnet`, `Gemini`) remain in English, and the Russian UI uses **«Оркестратор»**. Third-party sites, plugins, and server messages may stay untranslated.
+- Account access and model responses depend on Google checks and are **not guaranteed**.
+
+## Traces of older patches
+
+The installer (`installer/Conflicts.ps1`, accessible via the **«Старые моды…»** button) can detect known AG Unlocker / DNS-patch traces: scheduled tasks, marked NRPT DNS rules, `AG_LS_PROXY`, a marked `hosts` block, and `AGUnlocker\ag_dns.exe`. It lists detected items, creates automatic backups, and removes selected entries only after explicit confirmation; VPN clients and unverified files or network settings are never removed.
 
 ## How it works
 
-The regional patch replaces 23 occurrences of `ineligible` in the local `language_server.exe` with an equal-length string. Some occurrences are related to quotas and plans, so possible effects on these features have not been fully studied. The installer verifies the version, original checksum, and result, and keeps the original file for rollback.
+In version 2.38.0, the regional patch replaces **28 occurrences** of `ineligible` (not a single byte across the binary) in the local `language_server.exe` with an equal-length string. Some occurrences are related to quotas and plans, so possible side effects are not fully known. The installer verifies the version, original hash, and patched output, keeping the original file for rollback.
 
 In the translation build (`Patch-RU`), the localizer adds a dictionary and translation engine to the installed application's `app.asar` (including translation of dialogs, quotas, and model group quota tooltips/hints). The original is preserved for restoration. Your project and conversation data are not modified.
 

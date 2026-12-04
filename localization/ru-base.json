@@ -6272,7 +6272,7 @@
     "plans the work, makes design decisions, and reviews the result. pick a top-tier model. you can also pick one per conversation from the orchestrator row in the model menu.": "Планирует работу, принимает архитектурные решения и проверяет результат. Выберите флагманскую модель. Вы также можете выбрать модель для отдельного диалога в строке Оркестратора в меню выбора моделей.",
     "executor model": "Модель исполнителя",
     "carries out the plan: searches, edits, builds, and tests. pick a faster, cheaper model.": "Выполняет план: ищет, редактирует, собирает и тестирует. Выберите более быструю и экономичную модель.",
-    "the orchestrator's own planner": "Собственный планировщик Orchestrator",
+    "the orchestrator's own planner": "Собственный планировщик Оркестратора",
     "offloads routine steps to a faster executor. same quality, fewer tokens used.": "Передаёт рутинные шаги более быстрому исполнителю. То же качество при меньшем расходе токенов.",
     "thinking effort": "Уровень размышления",
     "controls how much time and quota the model spends reasoning before responding. higher effort improves accuracy on hard problems, at the cost of slower responses and higher quota use.": "Определяет, сколько времени и квоты модель тратит на рассуждение перед ответом. Более высокий уровень повышает точность в сложных задачах за счёт более медленных ответов и большего расхода квоты.",
@@ -7664,7 +7664,7 @@
     "Add Custom Model": "Добавить модель",
     "Edit Custom Model": "Редактировать пользовательскую модель",
     "Model Label": "Этикетка модели",
-    "e.g. \"My Custom Gemini Model\"": "например «Моя нестандартная модель Близнецов»",
+    "e.g. \"My Custom Gemini Model\"": "Например, «Моя модель Gemini»",
     "Model URL": "URL-адрес модели",
     "Model URL info": "Информация об URL модели",
     "Max Tokens Until Compaction": "Максимальное количество токенов до сжатия",
@@ -10332,7 +10332,7 @@
     "Interview me to align on a plan.": "Расспросить меня, чтобы согласовать план.",
     "Invoke a team of agents to autonomously tackle large projects.": "Вызвать команду агентов для самостоятельной работы над крупными проектами.",
     "Reflect on recent successes or corrections to capture reusable skills or rules.": "Разобрать недавние удачи и исправления и сохранить их как навыки или правила.",
-    "Invoke the Boost multi-agent orchestrator for complex tasks.": "Вызовите координатор нескольких агентов Boost для сложных задач.",
+    "Invoke the Boost multi-agent orchestrator for complex tasks.": "Запускайте оркестратор Boost, чтобы распределять сложные задачи между агентами.",
     "Input Box": "Поле ввода",
     "Enter to send": "Отправка по Enter",
     "Choose which key sends a message in the chat composer.": "Выберите клавишу для отправки сообщения в поле ввода.",
@@ -10340,14 +10340,14 @@
     "Press Ctrl+Enter to send, Enter for a new line.": "Ctrl+Enter — отправка, Enter — новая строка.",
     "Press Enter to send, Shift+Enter for a new line.": "Enter — отправка, Shift+Enter — новая строка.",
     "Instead of queueing, try asking the agent to do something after the current task.": "Можно попросить агента выполнить действие после завершения текущей задачи.",
-    "Orchestrator": "Координатор",
+    "Orchestrator": "Оркестратор",
     "Orchestrator Settings": "Настройки Оркестратора",
     "Choose the models Orchestrator uses. A larger, smarter orchestrator model with a faster, cheaper executor gives high quality for fewer tokens.": "Выберите модели для Оркестратора. Более умная модель для планирования и быстрая экономичная модель для выполнения дают высокое качество при меньшем расходе токенов.",
     "Orchestrator Model": "Модель-оркестратор",
-    "Plans the work, makes design decisions, and reviews the result. Pick a top-tier model. You can also pick one per conversation from the Orchestrator row in the model menu.": "Планирует работу, принимает архитектурные решения и проверяет результат. Выбирайте флагманскую модель. Также можно менять в меню моделей внутри диалога.",
+    "Plans the work, makes design decisions, and reviews the result. Pick a top-tier model. You can also pick one per conversation from the Orchestrator row in the model menu.": "Планирует работу, принимает архитектурные решения и проверяет результат. Выбирайте флагманскую модель. Также можно выбрать модель для отдельного диалога в строке Оркестратора в меню выбора моделей.",
     "Executor Model": "Модель-исполнитель",
     "Carries out the plan: searches, edits, builds, and tests. Pick a faster, cheaper model.": "Выполняет план: поиск, правки кода, сборка и тесты. Выбирайте более быструю и экономичную модель.",
-    "The Orchestrator's own planner": "Модель планирования координатора",
+    "The Orchestrator's own planner": "Модель планирования оркестратора",
     "Offloads routine steps to a faster executor. Same quality, fewer tokens used.": "Передаёт типовые шаги более быстрому исполнителю. Качество сохраняется при меньшем расходе токенов.",
     "Thinking effort": "Глубина рассуждений",
     "Controls how much time and quota the model spends reasoning before responding. Higher effort improves accuracy on hard problems, at the cost of slower responses and higher quota use.": "Определяет, сколько времени и квоты модель тратит на рассуждения перед ответом. Большая глубина повышает точность в сложных задачах, но замедляет ответы и увеличивает расход квоты.",
@@ -11620,6 +11620,204 @@
     "Indexed CEL helper functions": "Индексированные вспомогательные функции CEL"
   },
   "patterns": [
+    {
+      "id": "local238_0",
+      "pattern": "^The (.+?) workspace is not running$",
+      "flags": "i",
+      "template": "Рабочая область «{1}» не запущена"
+    },
+    {
+      "id": "local238_1",
+      "pattern": "^No server is listening on port (\\d+) inside the (.+?) workspace\\. Start it, or ask the agent to, then retry\\.$",
+      "flags": "i",
+      "template": "В рабочей области «{2}» нет сервера, прослушивающего порт {1}. Запустите его или попросите об этом агента и повторите попытку."
+    },
+    {
+      "id": "local238_2",
+      "pattern": "^Permission for (.+)$",
+      "flags": "i",
+      "template": "Разрешение для {1}"
+    },
+    {
+      "id": "local238_3",
+      "pattern": "^(.+) cookies for (.+)$",
+      "flags": "i",
+      "template": "Файлы cookie {1} для {2}"
+    },
+    {
+      "id": "local238_4",
+      "pattern": "^Changes take effect after restarting (.+)\\.$",
+      "flags": "i",
+      "template": "Изменения вступят в силу после перезапуска {1}."
+    },
+    {
+      "id": "local238_5",
+      "pattern": "^Saved Gemini API key ending in (.+)$",
+      "flags": "i",
+      "template": "Сохранён ключ API Gemini, оканчивающийся на {1}"
+    },
+    {
+      "id": "local238_6",
+      "pattern": "^Sign in to (.+) \\((.+)\\)$",
+      "flags": "i",
+      "template": "Войти в {1} ({2})"
+    },
+    {
+      "id": "local238_7",
+      "pattern": "^Untrust (.+)$",
+      "flags": "i",
+      "template": "Отозвать доверие для {1}"
+    },
+    {
+      "id": "local238_8",
+      "pattern": "^Trust (.+)$",
+      "flags": "i",
+      "template": "Доверять {1}"
+    },
+    {
+      "id": "local238_9",
+      "pattern": "^Trust folders in (.+)\\?$",
+      "flags": "i",
+      "template": "Доверять папкам в {1}?"
+    },
+    {
+      "id": "local238_10",
+      "pattern": "^Failed: (.+)$",
+      "flags": "i",
+      "template": "Ошибка: {1}"
+    },
+    {
+      "id": "local238_11",
+      "pattern": "^Relaunch (.+) for (.+)$",
+      "flags": "i",
+      "template": "Перезапустить {1} для {2}"
+    },
+    {
+      "id": "local238_12",
+      "pattern": "^Show (\\d+) more$",
+      "flags": "i",
+      "template": "Показать ещё {1}"
+    },
+    {
+      "id": "local238_13",
+      "pattern": "^Show (\\d+) more \\((\\d+) remaining\\)$",
+      "flags": "i",
+      "template": "Показать ещё {1} (осталось {2})"
+    },
+    {
+      "id": "local238_14",
+      "pattern": "^· verified by (.+)$",
+      "flags": "i",
+      "template": "· проверено {1}"
+    },
+    {
+      "id": "local238_15",
+      "pattern": "^Verified by (.+)$",
+      "flags": "i",
+      "template": "Проверено {1}"
+    },
+    {
+      "id": "local238_16",
+      "pattern": "^Allow (.+)\\?$",
+      "flags": "i",
+      "template": "Разрешить {1}?"
+    },
+    {
+      "id": "local238_17",
+      "pattern": "^Screenshot of (.+) in (.+)$",
+      "flags": "i",
+      "template": "Снимок экрана {1} в {2}"
+    },
+    {
+      "id": "local238_18",
+      "pattern": "^Your connection expired\\. Enter your (.+) to reconnect\\.$",
+      "flags": "i",
+      "template": "Срок соединения истёк. Введите {1}, чтобы подключиться заново."
+    },
+    {
+      "id": "local238_19",
+      "pattern": "^Enter your (.+) to connect an account\\.$",
+      "flags": "i",
+      "template": "Введите {1}, чтобы подключить аккаунт."
+    },
+    {
+      "id": "local238_20",
+      "pattern": "^Enter your (.+) to continue to OAuth sign-in\\.$",
+      "flags": "i",
+      "template": "Введите {1}, чтобы продолжить вход через OAuth."
+    },
+    {
+      "id": "local238_21",
+      "pattern": "^(.+), Offline$",
+      "flags": "i",
+      "template": "{1}, не в сети"
+    },
+    {
+      "id": "local238_22",
+      "pattern": "^Clone from (.+)$",
+      "flags": "i",
+      "template": "Клонировать из {1}"
+    },
+    {
+      "id": "local238_23",
+      "pattern": "^Context window about (\\d+)% full, compacted since the last response$",
+      "flags": "i",
+      "template": "Контекст заполнен примерно на {1}%; после последнего ответа выполнено сжатие"
+    },
+    {
+      "id": "local238_24",
+      "pattern": "^Context window (\\d+)% full$",
+      "flags": "i",
+      "template": "Контекст заполнен на {1}%"
+    },
+    {
+      "id": "local238_25",
+      "pattern": "^(\\d+)% of the context window used$",
+      "flags": "i",
+      "template": "Использовано {1}% контекста"
+    },
+    {
+      "id": "local238_26",
+      "pattern": "^Upload (.+) to Remote$",
+      "flags": "i",
+      "template": "Загрузить {1} в удалённое окружение"
+    },
+    {
+      "id": "local238_27",
+      "pattern": "^Upload all local \\((\\d+)\\)$",
+      "flags": "i",
+      "template": "Загрузить все локальные ({1})"
+    },
+    {
+      "id": "local238_28",
+      "pattern": "^Connect an account for (.+) so the agent can run automations while you\\u0027re offline\\.$",
+      "flags": "i",
+      "template": "Подключите аккаунт для {1}, чтобы агент мог выполнять автоматизации, пока вы не в сети."
+    },
+    {
+      "id": "local238_29",
+      "pattern": "^Live tab of (.+)$",
+      "flags": "i",
+      "template": "Вкладка в реальном времени: {1}"
+    },
+    {
+      "id": "local238_30",
+      "pattern": "^Keyboard input for (.+)$",
+      "flags": "i",
+      "template": "Ввод с клавиатуры для {1}"
+    },
+    {
+      "id": "local238_31",
+      "pattern": "^(.+) waits while you use its tab; other agents keep working\\. Select Done to hand the tab back\\.$",
+      "flags": "i",
+      "template": "{1} ожидает, пока вы пользуетесь его вкладкой; остальные агенты продолжают работу. Нажмите «Готово», чтобы вернуть вкладку."
+    },
+    {
+      "id": "local238_32",
+      "pattern": "^(.+) has stopped; other agents keep working\\. The tab is yours until you select Done\\.$",
+      "flags": "i",
+      "template": "{1} остановлен; остальные агенты продолжают работу. Вкладка в вашем управлении до нажатия «Готово»."
+    },
     {
       "id": "selectEnvironmentShortcut",
       "pattern": "^Select Environment\\s*(\\(.*\\))$",

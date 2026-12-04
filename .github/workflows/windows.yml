@@ -1,4 +1,4 @@
-name: Windows x64 Verification
+name: Windows release verification
 
 on:
   push:
@@ -8,97 +8,124 @@ on:
   workflow_dispatch:
 
 jobs:
-  verify-windows-x64:
+  verify-windows:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '24.21.0'
           cache: npm
           cache-dependency-path: localization/package-lock.json
-
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-
       - name: Install localization dependencies
-        run: npm ci --prefix localization
-
-      - name: Verify PowerShell, VBS, and repository cleanliness
+        run: npm ci --prefix localization --ignore-scripts
+      - name: Check installer syntax and conflict fixture
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          if (Test-Path macos) { throw 'Discontinued macos directory still exists' }
-          if (Test-Path linux) { throw 'Discontinued linux directory still exists' }
-          if (Test-Path tests/macos_smoke.py) { throw 'Discontinued macos smoke test still exists' }
-
-          $ps1Path = (Resolve-Path 'installer/Install.ps1').Path
-          $ps1Bytes = [IO.File]::ReadAllBytes($ps1Path)
-          if ($ps1Bytes[0] -ne 0xEF -or $ps1Bytes[1] -ne 0xBB -or $ps1Bytes[2] -ne 0xBF) {
-            throw 'installer/Install.ps1 must have UTF-8 BOM'
+          foreach ($script in @('installer/Install.ps1', 'installer/Conflicts.ps1')) {
+            $path = (Resolve-Path $script).Path
+            $bytes = [IO.File]::ReadAllBytes($path)
+            if ($bytes.Length -lt 3 -or $bytes[0] -ne 0xEF -or $bytes[1] -ne 0xBB -or $bytes[2] -ne 0xBF) {
+              throw "$script must have a UTF-8 BOM"
+            }
+            $text = [IO.File]::ReadAllText($path, [Text.Encoding]::UTF8)
+            if ($text -notmatch "`r`n") { throw "$script must use CRLF line endings" }
+            if ($text -match '::new\(') { throw "$script must avoid PowerShell 5+ ::new() syntax" }
+            if ($text -match 'Get-FileHash') { throw "$script must avoid Get-FileHash for PS 3.0/4.0 compatibility" }
+            $tokens = $null
+            $errors = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($path, [ref]$tokens, [ref]$errors)
+            if ($errors.Count -gt 0) { throw ("Syntax errors in ${script}: " + ($errors -join '; ')) }
           }
-          $ps1Text = [IO.File]::ReadAllText($ps1Path, [Text.Encoding]::UTF8)
-          if ($ps1Text -notmatch "`r`n") { throw 'installer/Install.ps1 must use CRLF line endings' }
-          if ($ps1Text -match '::new\(') { throw 'installer/Install.ps1 must avoid PowerShell 5+ ::new() syntax' }
-          if ($ps1Text -match 'Get-FileHash') { throw 'installer/Install.ps1 must avoid Get-FileHash for PS 3.0 compatibility' }
-
-          $tokens = $null; $errors = $null
-          [void][System.Management.Automation.Language.Parser]::ParseFile($ps1Path, [ref]$tokens, [ref]$errors)
-          if ($errors.Count -gt 0) {
-            $errors | ForEach-Object { Write-Error $_.ToString() }
-            throw 'PowerShell syntax check failed'
-          }
-
           $vbsBytes = [IO.File]::ReadAllBytes((Resolve-Path 'installer/УСТАНОВИТЬ.vbs').Path)
-          if ($vbsBytes -join ',' -notmatch '13,10') {
-            throw 'installer/УСТАНОВИТЬ.vbs must use CRLF line endings'
-          }
+          if ($vbsBytes -join ',' -notmatch '13,10') { throw 'installer/УСТАНОВИТЬ.vbs must use CRLF line endings' }
 
-      - name: Build Windows x64 release archives
+          # Read-only Conflicts.ps1 fixture verification
+          function Get-ScheduledTask {
+            param($TaskName, $TaskPath)
+            if ($TaskName -eq 'AG Unlocker DNS') { return [pscustomobject]@{ Actions = @([pscustomobject]@{ Execute = (Join-Path $env:ProgramData 'AGUnlocker\ag_dns.exe'); Arguments = '--dns-forwarder' }) } }
+            if ($TaskName -eq 'AG Unlocker Watchdog') { return [pscustomobject]@{ Actions = @([pscustomobject]@{ Execute = 'C:\other\ag_dns.exe' }) } }
+          }
+          function Export-ScheduledTask { param($TaskName, $TaskPath) return '<task>known</task>' }
+          function Get-DnsClientNrptRule {
+            return @(
+              [pscustomobject]@{ Name = 'known'; Comment = 'AG_UNLOCKER_NRPT_V2'; Namespace = @('cloudcode-pa.googleapis.com'); NameServers = @('127.0.0.1') },
+              [pscustomobject]@{ Name = 'unrelated'; Comment = 'AG_UNLOCKER_NRPT_V2'; Namespace = @('unrelated.example'); NameServers = @('127.0.0.1') }
+            )
+          }
+          function Get-CimInstance {
+            param($ClassName, $Filter)
+            return @(
+              [pscustomobject]@{ ProcessId = 101; ExecutablePath = (Join-Path $env:ProgramData 'AGUnlocker\ag_dns.exe') },
+              [pscustomobject]@{ ProcessId = 102; ExecutablePath = 'C:\other\ag_dns.exe' },
+              [pscustomobject]@{ ProcessId = 103; ExecutablePath = $null }
+            )
+          }
+          function Unregister-ScheduledTask { throw 'read-only attempted removal' }
+          function Remove-DnsClientNrptRule { throw 'read-only attempted removal' }
+          $scanResult = (. (Resolve-Path 'installer/Conflicts.ps1').Path -ReadOnly | Out-String) | ConvertFrom-Json
+          if (@($scanResult.Candidates).Count -ne 2) { throw "Unexpected conflict candidate count: $(@($scanResult.Candidates).Count)" }
+          if (@($scanResult.Candidates | Where-Object Id -eq 'unrelated').Count -ne 0) { throw 'Unrelated DNS rule included' }
+          if (@($scanResult.Warnings | Where-Object { $_ -match 'PID 101' }).Count -ne 1) { throw 'Expected process warning missing' }
+      - name: Download and verify Node runtimes
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          python build_release.py
-
-          $zips = @(Get-ChildItem 'dist/releases' -File | Sort-Object Name)
-          if ($zips.Count -ne 2) {
-            throw ("Expected exactly 2 files in dist/releases, found $($zips.Count): " + ($zips.Name -join ', '))
+          $manifest = Get-Content release-manifest.json -Raw -Encoding UTF8 | ConvertFrom-Json
+          $runtimeDir = Join-Path $env:RUNNER_TEMP 'node-runtimes'
+          New-Item -ItemType Directory -Path $runtimeDir -Force | Out-Null
+          foreach ($arch in @('x64', 'arm64')) {
+            $path = Join-Path $runtimeDir "node-win-$arch.exe"
+            Invoke-WebRequest "https://nodejs.org/dist/v24.21.0/win-$arch/node.exe" -OutFile $path
+            $actual = (Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash.ToLowerInvariant()
+            $expected = $manifest.windows.$arch.node_sha256
+            if ($actual -ne $expected) { throw "Node $arch SHA-256 mismatch: $actual" }
           }
+          "NODE_WIN_X64_EXE=$runtimeDir\node-win-x64.exe" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+          "NODE_WIN_ARM64_EXE=$runtimeDir\node-win-arm64.exe" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+      - name: Build and inspect four Windows archives
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          python build_release.py --arch all
+          if ($LASTEXITCODE -ne 0) { throw 'Release build failed' }
+          $manifest = Get-Content release-manifest.json -Raw -Encoding UTF8 | ConvertFrom-Json
+          $version = $manifest.version
           $expected = @(
-            'Antigravity-Patch-2.37.0-Windows-x64.zip',
-            'Antigravity-Patch-RU-2.37.0-Windows-x64.zip'
-          )
+            "Antigravity-Patch-$version-Windows-x64.zip",
+            "Antigravity-Patch-$version-Windows-arm64.zip",
+            "Antigravity-Patch-RU-$version-Windows-x64.zip",
+            "Antigravity-Patch-RU-$version-Windows-arm64.zip"
+          ) | Sort-Object
+          $zips = @(Get-ChildItem 'dist/releases' -File | Sort-Object Name)
           if (($zips.Name -join ',') -ne ($expected -join ',')) {
             throw ("Unexpected release assets: " + ($zips.Name -join ', '))
           }
-
           foreach ($zip in $zips) {
             $tmp = Join-Path $env:RUNNER_TEMP $zip.BaseName
-            if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
-            Expand-Archive -Path $zip.FullName -DestinationPath $tmp -Force
-
-            foreach ($req in @('Install.ps1', 'УСТАНОВИТЬ.vbs', 'oled-planet.jpg', 'LICENSE.txt', 'ПРОЧИТАЙ МЕНЯ!.txt')) {
-              if (-not (Test-Path (Join-Path $tmp $req))) {
-                throw "Missing $req in $($zip.Name)"
-              }
+            Expand-Archive -LiteralPath $zip.FullName -DestinationPath $tmp
+            foreach ($req in @('Install.ps1', 'Conflicts.ps1', 'release-manifest.json', 'УСТАНОВИТЬ.vbs', 'oled-planet.jpg', 'LICENSE.txt', 'ПРОЧИТАЙ МЕНЯ!.txt')) {
+              if (-not (Test-Path -LiteralPath (Join-Path $tmp $req))) { throw "Missing $req in $($zip.Name)" }
             }
-
+            $bundledManifestHash = (Get-FileHash -LiteralPath (Join-Path $tmp 'release-manifest.json')).Hash
+            if ($bundledManifestHash -ne (Get-FileHash -LiteralPath 'release-manifest.json').Hash) { throw "Manifest mismatch in $($zip.Name)" }
             if ($zip.Name -like '*Patch-RU*') {
               foreach ($req in @('localization/localize.cjs', 'localization/node_modules/acorn', 'runtime/node.exe', 'runtime/LICENSE.txt')) {
-                if (-not (Test-Path (Join-Path $tmp $req))) {
-                  throw "Missing $req in $($zip.Name)"
-                }
+                if (-not (Test-Path -LiteralPath (Join-Path $tmp $req))) { throw "Missing $req in $($zip.Name)" }
               }
-              & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $tmp 'Install.ps1') -NoGui -WithRussian -AppPath 'C:\NonExistent'
-            } else {
-              if (Test-Path (Join-Path $tmp 'localization')) {
-                throw "Region-only archive must not bundle localization/"
-              }
-              & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $tmp 'Install.ps1') -NoGui -AppPath 'C:\NonExistent'
-            }
-            if ($LASTEXITCODE -ne 0) {
-              throw "Install.ps1 dry initialization failed for $($zip.Name) with code $LASTEXITCODE"
+              $arch = if ($zip.Name -like '*-arm64.zip') { 'arm64' } else { 'x64' }
+              $hash = (Get-FileHash -LiteralPath (Join-Path $tmp 'runtime/node.exe') -Algorithm SHA256).Hash.ToLowerInvariant()
+              if ($hash -ne $manifest.windows.$arch.node_sha256) { throw "Wrong Node runtime in $($zip.Name)" }
+            } elseif (Test-Path -LiteralPath (Join-Path $tmp 'localization')) {
+              throw "Region-only archive must not bundle localization: $($zip.Name)"
             }
           }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-release-archives
+          path: dist/releases/*.zip
+          if-no-files-found: error

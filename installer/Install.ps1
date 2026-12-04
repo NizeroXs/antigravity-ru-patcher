@@ -1,16 +1,13 @@
 ﻿param(
     [switch]$WithRussian,
     [switch]$NoGui,
+    [switch]$SkipConflictScan,
     [ValidateSet('gui', 'install', 'restore', 'status')][string]$Action = 'gui',
     [string]$AppPath
 )
 
 $ErrorActionPreference = 'Stop'
-Add-Type -AssemblyName System.Windows.Forms
-Add-Type -AssemblyName System.Drawing
-Add-Type -AssemblyName PresentationFramework
-Add-Type -AssemblyName PresentationCore
-Add-Type -AssemblyName WindowsBase
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing, PresentationFramework, PresentationCore, WindowsBase
 
 Add-Type -ReferencedAssemblies System.Drawing, System.Windows.Forms, PresentationCore, WindowsBase -TypeDefinition @'
 using System;
@@ -491,12 +488,18 @@ public static class LiquidGlassRenderer {
 }
 '@
 
-$script:ExpectedVersion = '2.37.0'
-$script:RegionOriginal = '777e6d1cce5c93a9802d6dd47d708e330bbe1526cbc0b6a57db2b3cc0bf3023c'
-$script:RegionPatched  = '6c229d0fd12f0bd97fa5d99324d1f95573ac8ed17a62746ec0731c538aff19f2'
-$script:AsarOriginal   = '7781b2aa00300902a2a3e2e5f6722eedc32216c290f426b47b767c7ce8c08e5f'
-$script:AsarRussian    = '161d1b44d19ae38d701c332d39b72b4d543f230c77e4f09eda719428f5d04fff'
-$script:AsarPrevRussian = '6ee2b11b230b67a5284b4c4b7d21e72fb7013f507a9c06f12a0881209ba730e3'
+$manifestPath = Join-Path $PSScriptRoot 'release-manifest.json'
+if (!(Test-Path -LiteralPath $manifestPath)) { $manifestPath = Join-Path (Split-Path -Parent $PSScriptRoot) 'release-manifest.json' }
+$manifest = Get-Content -LiteralPath $manifestPath -Raw -Encoding UTF8 | ConvertFrom-Json
+$script:ExpectedVersion = [string]$manifest.version
+$script:ExpectedReplacements = [int]$manifest.region_replacements
+$script:RegionBuilds = @($manifest.windows.x64, $manifest.windows.arm64)
+$script:RegionOriginal = ''
+$script:RegionPatched = ''
+$script:AsarOriginal = [string]$manifest.app_asar_original_sha256
+$script:AsarRussian = [string]$manifest.app_asar_russian_sha256
+$script:AsarPrevRussian = @($manifest.app_asar_prev_russian_sha256 | Where-Object { -not [string]::IsNullOrWhiteSpace($_) })
+$script:KnownRussianAsars = @($script:AsarRussian) + $script:AsarPrevRussian
 
 function Get-FileSha256([string]$Path) {
     $sha = [Security.Cryptography.SHA256]::Create()
@@ -507,6 +510,18 @@ function Get-FileSha256([string]$Path) {
         $stream.Dispose()
         $sha.Dispose()
     }
+}
+
+function Select-RegionBuild([string]$Server) {
+    $hash = Get-FileSha256 $Server
+    foreach ($build in $script:RegionBuilds) {
+        if ($hash -in @($build.server_original_sha256, $build.server_patched_sha256)) {
+            $script:RegionOriginal = $build.server_original_sha256
+            $script:RegionPatched = $build.server_patched_sha256
+            return
+        }
+    }
+    throw "Региональный компонент отличается от проверенных сборок $($script:ExpectedVersion)."
 }
 
 function Test-AntigravityDir([string]$Dir) {
@@ -533,16 +548,12 @@ function Resolve-AntigravityDirCandidate([string]$RawPath) {
     $clean = $clean.Trim('"', ' ')
     if ([string]::IsNullOrWhiteSpace($clean)) { return '' }
     try {
-        if (Test-Path -LiteralPath $clean -PathType Leaf) {
-            $clean = Split-Path -Parent $clean
-        }
+        if (Test-Path -LiteralPath $clean -PathType Leaf) { $clean = Split-Path -Parent $clean }
     } catch { return '' }
 
     $cur = $clean
     for ($depth = 0; $depth -lt 3 -and -not [string]::IsNullOrWhiteSpace($cur); $depth++) {
-        if (Test-AntigravityDir $cur) {
-            return ([IO.Path]::GetFullPath($cur).TrimEnd('\'))
-        }
+        if (Test-AntigravityDir $cur) { return ([IO.Path]::GetFullPath($cur).TrimEnd('\')) }
         $cur = Split-Path -Parent $cur
     }
     return ''
@@ -551,6 +562,10 @@ function Resolve-AntigravityDirCandidate([string]$RawPath) {
 function Find-AntigravityLocation {
     $seen = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::OrdinalIgnoreCase)
     $candidates = New-Object 'System.Collections.Generic.List[string]'
+    $add = {
+        param([string]$v)
+        if (-not [string]::IsNullOrWhiteSpace($v) -and $seen.Add($v)) { [void]$candidates.Add($v) }
+    }
 
     foreach ($p in @(
         (Join-Path $env:LOCALAPPDATA 'Programs\Antigravity'),
@@ -559,12 +574,8 @@ function Find-AntigravityLocation {
         (Join-Path $env:ProgramFiles 'Antigravity'),
         (Join-Path ${env:ProgramFiles(x86)} 'Antigravity'),
         (Join-Path $env:ProgramW6432 'Antigravity'),
-        'C:\Antigravity',
-        'D:\Antigravity',
-        'D:\Programs\Antigravity'
-    )) {
-        if (-not [string]::IsNullOrWhiteSpace($p) -and $seen.Add($p)) { [void]$candidates.Add($p) }
-    }
+        'C:\Antigravity', 'D:\Antigravity', 'D:\Programs\Antigravity'
+    )) { & $add $p }
 
     try {
         $procs = if (Get-Command Get-CimInstance -ErrorAction SilentlyContinue) {
@@ -572,9 +583,7 @@ function Find-AntigravityLocation {
         } else {
             Get-WmiObject Win32_Process -Filter "Name='Antigravity.exe'" -ErrorAction SilentlyContinue
         }
-        foreach ($proc in $procs) {
-            if ($proc.ExecutablePath -and $seen.Add($proc.ExecutablePath)) { [void]$candidates.Add($proc.ExecutablePath) }
-        }
+        foreach ($proc in $procs) { & $add $proc.ExecutablePath }
     } catch {}
 
     foreach ($regRoot in @(
@@ -587,9 +596,7 @@ function Find-AntigravityLocation {
                 $_.PSChildName -like '*Antigravity*' -or $_.DisplayName -like '*Antigravity*'
             }
             foreach ($entry in $entries) {
-                foreach ($val in @($entry.InstallLocation, $entry.DisplayIcon, $entry.UninstallString)) {
-                    if (-not [string]::IsNullOrWhiteSpace($val) -and $seen.Add($val)) { [void]$candidates.Add($val) }
-                }
+                foreach ($val in @($entry.InstallLocation, $entry.DisplayIcon, $entry.UninstallString)) { & $add $val }
             }
         } catch {}
     }
@@ -600,18 +607,14 @@ function Find-AntigravityLocation {
     )) {
         try {
             $ap = Get-ItemProperty -LiteralPath $appKey -ErrorAction SilentlyContinue
-            if ($ap) {
-                foreach ($val in @($ap.'(default)', $ap.Path)) {
-                    if (-not [string]::IsNullOrWhiteSpace($val) -and $seen.Add($val)) { [void]$candidates.Add($val) }
-                }
-            }
+            if ($ap) { foreach ($val in @($ap.'(default)', $ap.Path)) { & $add $val } }
         } catch {}
     }
 
     foreach ($cmdName in @('Antigravity.exe', 'antigravity')) {
         try {
             $cmd = Get-Command $cmdName -ErrorAction SilentlyContinue | Select-Object -First 1
-            if ($cmd -and $cmd.Source -and $seen.Add($cmd.Source)) { [void]$candidates.Add($cmd.Source) }
+            if ($cmd) { & $add $cmd.Source }
         } catch {}
     }
 
@@ -626,10 +629,7 @@ function Find-AntigravityLocation {
             if ([string]::IsNullOrWhiteSpace($lnkRoot) -or -not (Test-Path -LiteralPath $lnkRoot)) { continue }
             $lnks = Get-ChildItem -LiteralPath $lnkRoot -Filter '*Antigravity*.lnk' -Recurse -ErrorAction SilentlyContinue | Select-Object -First 8
             foreach ($lnk in $lnks) {
-                try {
-                    $sc = $shell.CreateShortcut($lnk.FullName)
-                    if ($sc.TargetPath -and $seen.Add($sc.TargetPath)) { [void]$candidates.Add($sc.TargetPath) }
-                } catch {}
+                try { & $add ($shell.CreateShortcut($lnk.FullName).TargetPath) } catch {}
             }
         }
     } catch {}
@@ -643,19 +643,11 @@ function Find-AntigravityLocation {
     return [pscustomobject]@{ Found = $false; Path = '' }
 }
 
-function Find-DefaultAntigravity {
-    $res = Find-AntigravityLocation
-    if ($res.Found) { return $res.Path }
-    return ''
-}
-
 function Get-BackupDir([string]$TargetApp) {
-    $root = Join-Path $env:LOCALAPPDATA 'Antigravity-RU-Patcher\backups\2.37.0'
+    $root = Join-Path $env:LOCALAPPDATA ('Antigravity-RU-Patcher\backups\' + $script:ExpectedVersion)
     $defaultApp = [IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'Programs\Antigravity')).TrimEnd('\')
     $resolved = [IO.Path]::GetFullPath($TargetApp).TrimEnd('\')
-    if ($resolved.Equals($defaultApp, [StringComparison]::OrdinalIgnoreCase)) {
-        return $root
-    }
+    if ($resolved.Equals($defaultApp, [StringComparison]::OrdinalIgnoreCase)) { return $root }
     $bytes = [Text.Encoding]::UTF8.GetBytes($resolved.ToLowerInvariant())
     $sha = [Security.Cryptography.SHA256]::Create()
     try {
@@ -664,9 +656,9 @@ function Get-BackupDir([string]$TargetApp) {
     return (Join-Path $root ("custom-" + $hex))
 }
 
-function Test-AppTarget([string]$TargetApp) {
+function Test-AppTarget([string]$TargetApp, [bool]$AllowRunning = $false) {
     if ([string]::IsNullOrWhiteSpace($TargetApp)) {
-        throw 'Расположение Antigravity не найдено. Выберите папку с установленным Antigravity 2.37.0.'
+        throw "Расположение Antigravity не найдено. Выберите папку с установленным Antigravity $($script:ExpectedVersion)."
     }
     $exe = Join-Path $TargetApp 'Antigravity.exe'
     $server = Join-Path $TargetApp 'resources\bin\language_server.exe'
@@ -679,16 +671,15 @@ function Test-AppTarget([string]$TargetApp) {
     if ($v -ne $script:ExpectedVersion) {
         throw "Этот выпуск предназначен для Antigravity $($script:ExpectedVersion). Найдена версия $v."
     }
-    $resolvedRoot = ([IO.Path]::GetFullPath($TargetApp).TrimEnd('\') + '\').ToLowerInvariant()
-    $procs = $null
-    if (Get-Command Get-CimInstance -ErrorAction SilentlyContinue) {
-        $procs = Get-CimInstance Win32_Process -Filter "Name='Antigravity.exe' OR Name='language_server.exe'" -ErrorAction SilentlyContinue
-    } else {
-        $procs = Get-WmiObject Win32_Process -Filter "Name='Antigravity.exe' OR Name='language_server.exe'" -ErrorAction SilentlyContinue
-    }
-    if ($procs) {
-        foreach ($p in $procs) {
-            if ($p.ExecutablePath -and $p.ExecutablePath.ToLowerInvariant().StartsWith($resolvedRoot)) {
+    if (-not $AllowRunning) {
+        $resolvedRoot = ([IO.Path]::GetFullPath($TargetApp).TrimEnd('\') + '\').ToLowerInvariant()
+        $procs = if (Get-Command Get-CimInstance -ErrorAction SilentlyContinue) {
+            Get-CimInstance Win32_Process -Filter "Name='Antigravity.exe' OR Name='language_server.exe'" -ErrorAction SilentlyContinue
+        } else {
+            Get-WmiObject Win32_Process -Filter "Name='Antigravity.exe' OR Name='language_server.exe'" -ErrorAction SilentlyContinue
+        }
+        foreach ($p in @($procs)) {
+            if ($p -and (-not $p.ExecutablePath -or $p.ExecutablePath.ToLowerInvariant().StartsWith($resolvedRoot))) {
                 throw 'Закройте Antigravity и нажмите кнопку ещё раз.'
             }
         }
@@ -712,15 +703,16 @@ function Test-WriteAccess([string[]]$Directories) {
 
 function Save-Original([string]$Path, [string]$Destination, [string]$Expected, [string]$Label) {
     if (!(Test-Path -LiteralPath $Destination)) {
-        if ((Get-FileSha256 $Path) -ne $Expected) {
-            $fallback = Join-Path $env:LOCALAPPDATA 'Programs\Antigravity-Patches\backups\2.37.0\app.asar.original'
-            if ($Label -eq 'app.asar' -and (Test-Path -LiteralPath $fallback) -and ((Get-FileSha256 $fallback) -eq $Expected)) {
+        if ((Get-FileSha256 $Path) -eq $Expected) {
+            Copy-Item -LiteralPath $Path -Destination $Destination
+        } else {
+            $filename = if ($Label -eq 'app.asar') { 'app.asar.original' } else { 'language_server.exe.original' }
+            $fallback = Join-Path $env:LOCALAPPDATA ("Programs\Antigravity-Patches\backups\$($script:ExpectedVersion)\$filename")
+            if ($Label -in @('app.asar', 'language_server.exe') -and (Test-Path -LiteralPath $fallback) -and ((Get-FileSha256 $fallback) -eq $Expected)) {
                 Copy-Item -LiteralPath $fallback -Destination $Destination
             } else {
                 throw "Оригинал $Label для отката не найден. Переустановите Antigravity $($script:ExpectedVersion) и повторите."
             }
-        } else {
-            Copy-Item -LiteralPath $Path -Destination $Destination
         }
     }
     if ((Get-FileSha256 $Destination) -ne $Expected) {
@@ -752,15 +744,16 @@ function Invoke-PatchInstall([string]$TargetApp, [bool]$Russian, [string]$KitRoo
     $t = Test-AppTarget $TargetApp
     $server = $t.Server
     $asar = $t.Asar
+    Select-RegionBuild $server
     $backup = Get-BackupDir $TargetApp
 
     $currentRegion = Get-FileSha256 $server
     if ($currentRegion -notin @($script:RegionOriginal, $script:RegionPatched)) {
-        throw 'Региональный компонент отличается от проверенной версии 2.37.0.'
+        throw "Региональный компонент отличается от проверенной версии $($script:ExpectedVersion)."
     }
     $currentAsar = Get-FileSha256 $asar
-    if ($Russian -and $currentAsar -notin @($script:AsarOriginal, $script:AsarRussian, $script:AsarPrevRussian)) {
-        throw 'Файл интерфейса (app.asar) отличается от проверенной версии 2.37.0.'
+    if ($Russian -and $currentAsar -notin (@($script:AsarOriginal) + $script:KnownRussianAsars)) {
+        throw "Файл интерфейса (app.asar) отличается от проверенной версии $($script:ExpectedVersion)."
     }
 
     Test-WriteAccess @((Split-Path -Parent $server), (Split-Path -Parent $asar))
@@ -780,12 +773,14 @@ function Invoke-PatchInstall([string]$TargetApp, [bool]$Russian, [string]$KitRoo
         $stagedServer = Join-Path $work 'language_server.patched'
         $data = [IO.File]::ReadAllBytes($originalServer)
         $count = [RegionPatch]::Apply($data)
-        if ($count -ne 23) { throw 'Региональный компонент не прошёл проверку (ожидалось 23 замены).' }
+        if ($count -ne $script:ExpectedReplacements) {
+            throw "Региональный компонент не прошёл проверку (ожидалось $($script:ExpectedReplacements) замен, получено $count)."
+        }
         [IO.File]::WriteAllBytes($stagedServer, $data)
         if ((Get-FileSha256 $stagedServer) -ne $script:RegionPatched) { throw 'Результат регионального патча не прошёл проверку.' }
 
         $stagedAsar = $null
-        if ($Russian) {
+        if ($Russian -and $currentAsar -ne $script:AsarRussian) {
             $nodeExe = Join-Path $KitRoot 'runtime\node.exe'
             $locSrc = Join-Path $KitRoot 'localization'
             if (!(Test-Path -LiteralPath $nodeExe) -or !(Test-Path -LiteralPath (Join-Path $locSrc 'localize.cjs'))) {
@@ -800,7 +795,7 @@ function Invoke-PatchInstall([string]$TargetApp, [bool]$Russian, [string]$KitRoo
             if ($LASTEXITCODE -ne 0) {
                 throw ("Не удалось подготовить русский перевод. " + ($outText | Out-String))
             }
-            $stagedAsar = Join-Path $localizer 'backups\2.37.0\app.asar.preview'
+            $stagedAsar = Join-Path $localizer ("backups\" + $script:ExpectedVersion + "\app.asar.preview")
             if ((Get-FileSha256 $stagedAsar) -ne $script:AsarRussian) { throw 'Результат сборки перевода не прошёл проверку.' }
         }
 
@@ -811,13 +806,13 @@ function Invoke-PatchInstall([string]$TargetApp, [bool]$Russian, [string]$KitRoo
         $rollbackServer = Join-Path $work 'server.rollback'
         Copy-Item -LiteralPath $server -Destination $rollbackServer
         $rollbackAsar = Join-Path $work 'asar.rollback'
-        if ($Russian) { Copy-Item -LiteralPath $asar -Destination $rollbackAsar }
+        if ($stagedAsar) { Copy-Item -LiteralPath $asar -Destination $rollbackAsar }
 
         try {
-            if ($Russian -and $currentAsar -ne $script:AsarRussian) { Replace-File $stagedAsar $asar }
+            if ($stagedAsar -and $currentAsar -ne $script:AsarRussian) { Replace-File $stagedAsar $asar }
             if ($currentRegion -ne $script:RegionPatched) { Replace-File $stagedServer $server }
         } catch {
-            if ($Russian -and (Test-Path -LiteralPath $rollbackAsar)) { Replace-File $rollbackAsar $asar }
+            if ($stagedAsar -and (Test-Path -LiteralPath $rollbackAsar)) { Replace-File $rollbackAsar $asar }
             Replace-File $rollbackServer $server
             throw
         }
@@ -826,25 +821,27 @@ function Invoke-PatchInstall([string]$TargetApp, [bool]$Russian, [string]$KitRoo
     }
 
     if ($Russian) { return 'Патч региона и русский перевод установлены. Можно открыть Antigravity.' }
-    if ($currentAsar -in @($script:AsarRussian, $script:AsarPrevRussian)) {
+    if ($currentAsar -in $script:KnownRussianAsars) {
         return 'Региональный патч установлен (установленный ранее русский перевод сохранён).'
     }
     return 'Региональный патч установлен. Можно открыть Antigravity.'
 }
 
-function Invoke-PatchRestore([string]$TargetApp) {
+function Invoke-PatchRestore([string]$TargetApp, [bool]$Russian) {
     $t = Test-AppTarget $TargetApp
     $server = $t.Server
     $asar = $t.Asar
+    Select-RegionBuild $server
     $backup = Get-BackupDir $TargetApp
 
     $s = Get-FileSha256 $server
     if ($s -notin @($script:RegionOriginal, $script:RegionPatched)) {
-        throw 'Региональный компонент отличается от проверенной версии 2.37.0.'
+        throw "Региональный компонент отличается от проверенной версии $($script:ExpectedVersion)."
     }
     $a = Get-FileSha256 $asar
-    if ($a -notin @($script:AsarOriginal, $script:AsarRussian, $script:AsarPrevRussian)) {
-        throw 'Файл интерфейса отличается от проверенной версии 2.37.0.'
+    $isKnownRussianAsar = ($a -in $script:KnownRussianAsars)
+    if ($Russian -and $a -ne $script:AsarOriginal -and -not $isKnownRussianAsar) {
+        throw "Файл интерфейса отличается от проверенной версии $($script:ExpectedVersion)."
     }
 
     $savedServer = Join-Path $backup 'language_server.original'
@@ -856,11 +853,11 @@ function Invoke-PatchRestore([string]$TargetApp) {
 
     $savedAsar = Join-Path $backup 'app.asar.original'
     $restoreAsar = $false
-    if ($a -ne $script:AsarOriginal) {
+    if ($isKnownRussianAsar) {
         if ((Test-Path -LiteralPath $savedAsar) -and (Get-FileSha256 $savedAsar) -eq $script:AsarOriginal) {
             $restoreAsar = $true
         } else {
-            $fallback = Join-Path $env:LOCALAPPDATA 'Programs\Antigravity-Patches\backups\2.37.0\app.asar.original'
+            $fallback = Join-Path $env:LOCALAPPDATA ("Programs\Antigravity-Patches\backups\$($script:ExpectedVersion)\app.asar.original")
             if ((Test-Path -LiteralPath $fallback) -and (Get-FileSha256 $fallback) -eq $script:AsarOriginal) {
                 $savedAsar = $fallback
                 $restoreAsar = $true
@@ -896,12 +893,13 @@ function Invoke-PatchRestore([string]$TargetApp) {
 
 function Get-InstallStatus([string]$TargetApp) {
     try {
-        $t = Test-AppTarget $TargetApp
+        $t = Test-AppTarget $TargetApp $true
+        Select-RegionBuild $t.Server
         $s = Get-FileSha256 $t.Server
         $a = Get-FileSha256 $t.Asar
         $reg = if ($s -eq $script:RegionPatched) { 'патч установлен' } elseif ($s -eq $script:RegionOriginal) { 'оригинал' } else { 'неизвестный' }
-        $ui = if ($a -eq $script:AsarRussian) { 'русский (актуальный)' } elseif ($a -eq $script:AsarPrevRussian) { 'русский (прежняя сборка)' } elseif ($a -eq $script:AsarOriginal) { 'оригинал' } else { 'неизвестный' }
-        return @{ Ok = $true; Text = "Найдено: Antigravity 2.37.0 ($reg, интерфейс: $ui)" }
+        $ui = if ($a -eq $script:AsarRussian) { 'русский (актуальный)' } elseif ($a -in $script:AsarPrevRussian) { 'русский (прежняя сборка)' } elseif ($a -eq $script:AsarOriginal) { 'оригинал' } else { 'неизвестный' }
+        return @{ Ok = $true; Text = "Найдено: Antigravity $($script:ExpectedVersion) ($reg, интерфейс: $ui)" }
     } catch {
         return @{ Ok = $false; Text = $_.Exception.Message }
     }
@@ -914,7 +912,7 @@ $targetDir = $detected.Path
 if ($Action -ne 'gui') {
     switch ($Action) {
         'install' { Write-Output (Invoke-PatchInstall $targetDir ([bool]$WithRussian) $PSScriptRoot) }
-        'restore' { Write-Output (Invoke-PatchRestore $targetDir) }
+        'restore' { Write-Output (Invoke-PatchRestore $targetDir ([bool]$WithRussian)) }
         'status'  {
             $st = Get-InstallStatus $targetDir
             Write-Output $st.Text
@@ -926,7 +924,7 @@ if ($Action -ne 'gui') {
 
 if ($NoGui) { return }
 
-# Build iOS 26/27 Liquid Glass WPF Window
+# Render refractive iOS 27 Liquid Glass scene and button textures over the OLED planet backdrop
 $dpiScale = 1.25
 try {
     $g = [System.Drawing.Graphics]::FromHwnd([IntPtr]::Zero)
@@ -947,27 +945,29 @@ $sceneBmp = [LiquidGlassRenderer]::RenderScene($W, $H, $renderScale, $rawBg, $mi
     58, 134, 544, 58, 18,
     58, 290, 544, 68, 18)
 
-# Render each crystal-clear glass pill refracting the EXACT OLED planet pixels beneath it
-$btnPriNorm   = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 58, 218, 264, 52, $renderScale, 0)
-$btnPriHov    = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 58, 218, 264, 52, $renderScale, 1)
-$btnPriPress  = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 58, 218, 264, 52, $renderScale, 2)
-$btnSecNorm   = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 338, 218, 264, 52, $renderScale, 3)
-$btnSecHov    = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 338, 218, 264, 52, $renderScale, 4)
-$btnSecPress  = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 338, 218, 264, 52, $renderScale, 5)
-$btnMiniNorm  = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 485, 145, 106, 36, $renderScale, 6)
-$btnMiniHov   = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 485, 145, 106, 36, $renderScale, 7)
-$btnMiniPress = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 485, 145, 106, 36, $renderScale, 8)
-$btnCloseNorm = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 570, 58, 32, 32, $renderScale, 6)
-$btnCloseHov  = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 570, 58, 32, 32, $renderScale, 7)
-$btnClosePress = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 570, 58, 32, 32, $renderScale, 8)
+$btnPriNorm        = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 58, 218, 264, 52, $renderScale, 0)
+$btnPriHov         = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 58, 218, 264, 52, $renderScale, 1)
+$btnPriPress       = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 58, 218, 264, 52, $renderScale, 2)
+$btnSecNorm        = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 338, 218, 264, 52, $renderScale, 3)
+$btnSecHov         = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 338, 218, 264, 52, $renderScale, 4)
+$btnSecPress       = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 338, 218, 264, 52, $renderScale, 5)
+$btnMiniNorm       = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 485, 145, 106, 36, $renderScale, 6)
+$btnMiniHov        = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 485, 145, 106, 36, $renderScale, 7)
+$btnMiniPress      = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 485, 145, 106, 36, $renderScale, 8)
+$btnConflictsNorm  = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 424, 58, 138, 32, $renderScale, 6)
+$btnConflictsHov   = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 424, 58, 138, 32, $renderScale, 7)
+$btnConflictsPress = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 424, 58, 138, 32, $renderScale, 8)
+$btnCloseNorm      = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 570, 58, 32, 32, $renderScale, 6)
+$btnCloseHov       = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 570, 58, 32, 32, $renderScale, 7)
+$btnClosePress     = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 570, 58, 32, 32, $renderScale, 8)
 
-$modeBadgeText = if ($WithRussian) { 'Патч + Русификатор' } else { 'Только патч региона' }
-$subHintText = if ($WithRussian) { 'Windows x64 · Откройте папку или нажмите «УСТАНОВИТЬ»' } else { 'Windows x64 · Патч language_server без перевода' }
+$subHintText = if ($WithRussian) { 'Патч и русский язык' } else { 'Патч региона' }
+$winTitle = "Antigravity $($script:ExpectedVersion) — Liquid Glass"
 
 [xml]$xaml = @"
 <Window xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Antigravity 2.37.0 — Liquid Glass"
+        Title="$winTitle"
         Width="$W" Height="$H"
         WindowStartupLocation="CenterScreen"
         WindowStyle="None"
@@ -1003,114 +1003,103 @@ $subHintText = if ($WithRussian) { 'Windows x64 · Откройте папку �
         <Border Margin="36,36,36,36" CornerRadius="30" Background="Transparent">
             <Grid>
                 <Grid Margin="22,22,22,20">
-                <!-- Header Row -->
-                <Grid VerticalAlignment="Top" Height="54">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto"/>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <Border Grid.Column="0" Width="44" Height="44" CornerRadius="14" Margin="0,2,14,0"
-                            BorderThickness="1" BorderBrush="#99FFFFFF">
-                        <Border.Background>
-                            <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                                <GradientStop Color="#E60A84FF" Offset="0"/>
-                                <GradientStop Color="#E65AC8FA" Offset="1"/>
-                            </LinearGradientBrush>
-                        </Border.Background>
-                        <TextBlock Text="AG" Foreground="White" FontSize="17" FontWeight="Bold"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center"
-                                   Effect="{StaticResource CrispTextShadow}"/>
-                    </Border>
-                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="Antigravity 2.37.0" Foreground="#FFFFFFFF" FontSize="20" FontWeight="SemiBold"
+                    <!-- Clean Header -->
+                    <Grid VerticalAlignment="Top" Height="54">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock Text="Antigravity" Foreground="#FFFFFFFF" FontSize="23" FontWeight="SemiBold"
                                        Effect="{StaticResource CrispTextShadow}"/>
-                            <Border Margin="10,1,0,0" Padding="10,3" CornerRadius="11"
-                                    Background="#22FFFFFF" BorderBrush="#88FFFFFF" BorderThickness="1" VerticalAlignment="Center">
-                                <TextBlock Text="$modeBadgeText" Foreground="#FFFFFFFF" FontSize="11.5" FontWeight="SemiBold"
-                                           Effect="{StaticResource CrispTextShadow}"/>
-                            </Border>
+                            <TextBlock Text="$subHintText" Foreground="#E6F2FF" FontSize="12.5" Margin="0,3,0,0"
+                                       Effect="{StaticResource CrispTextShadow}"/>
                         </StackPanel>
-                        <TextBlock Text="$subHintText" Foreground="#E6F2FF" FontSize="12" Margin="0,3,0,0"
-                                   Effect="{StaticResource CrispTextShadow}"/>
-                    </StackPanel>
-                    <Button Grid.Column="2" Width="32" Height="32" VerticalAlignment="Top" Cursor="Hand"
-                            x:Name="CloseBtn" Template="{StaticResource GlassButtonTemplate}"
-                            FocusVisualStyle="{x:Null}" Background="Transparent" BorderThickness="0" ToolTip="Закрыть">
-                        <TextBlock Text="✕" Foreground="#FFFFFFFF" FontSize="12.5" FontWeight="SemiBold"
-                                   Effect="{StaticResource CrispTextShadow}"/>
-                    </Button>
-                </Grid>
-
-                <!-- Path Capsule (aligned with 58,134,544,58 inside 36,36 card + 22,22 margin -> top 76) -->
-                <Grid VerticalAlignment="Top" Margin="0,76,0,0" Height="58">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="16,0,10,0">
-                        <TextBlock Text="ПАПКА ANTIGRAVITY" Foreground="#CCFFFFFF" FontSize="10" FontWeight="Bold"
-                                   Effect="{StaticResource CrispTextShadow}"/>
-                        <TextBox x:Name="PathBox" Background="Transparent" BorderThickness="0"
-                                 Foreground="#FFFFFFFF" CaretBrush="#5AC8FA" FontSize="12.5"
-                                 Padding="0,2,0,0" VerticalContentAlignment="Center"
-                                 Effect="{StaticResource CrispTextShadow}"/>
-                    </StackPanel>
-                    <Button Grid.Column="1" Width="106" Height="36" Margin="0,0,11,0" Cursor="Hand"
-                            x:Name="BrowseBtn" Template="{StaticResource GlassButtonTemplate}"
-                            FocusVisualStyle="{x:Null}" Background="Transparent" BorderThickness="0">
-                        <TextBlock Text="Выбрать…" Foreground="#FFFFFFFF" FontSize="12.5" FontWeight="SemiBold"
-                                   Effect="{StaticResource CrispTextShadow}"/>
-                    </Button>
-                </Grid>
-
-                <!-- Action Pills -->
-                <Grid VerticalAlignment="Top" Margin="0,158,0,0" Height="56">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*"/>
-                        <ColumnDefinition Width="16"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-                    <Button Grid.Column="0" Height="52" Cursor="Hand"
-                            x:Name="InstallBtn" Template="{StaticResource GlassButtonTemplate}"
-                            FocusVisualStyle="{x:Null}" Background="Transparent" BorderThickness="0">
-                        <TextBlock x:Name="InstallLabel" Text="УСТАНОВИТЬ" Foreground="#FFFFFFFF" FontSize="14.5" FontWeight="Bold"
-                                   Effect="{StaticResource CrispTextShadow}"/>
-                    </Button>
-                    <Button Grid.Column="2" Height="52" Cursor="Hand"
-                            x:Name="RestoreBtn" Template="{StaticResource GlassButtonTemplate}"
-                            FocusVisualStyle="{x:Null}" Background="Transparent" BorderThickness="0">
-                        <TextBlock x:Name="RestoreLabel" Text="ВОССТАНОВИТЬ" Foreground="#FFFFFFFF" FontSize="14" FontWeight="SemiBold"
-                                   Effect="{StaticResource CrispTextShadow}"/>
-                    </Button>
-                </Grid>
-
-                <!-- Status Glass Footer (aligned with 58,290,544,68 -> top 232) -->
-                <Grid VerticalAlignment="Top" Margin="0,232,0,0" Height="68">
-                    <Grid Margin="16,10,16,10">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="*"/>
-                            <RowDefinition Height="Auto"/>
-                        </Grid.RowDefinitions>
-                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                            <Ellipse x:Name="StatusDot" Width="9" Height="9" Fill="#30D158" Margin="0,5,10,0" VerticalAlignment="Top"/>
-                            <TextBlock x:Name="StatusText" TextWrapping="Wrap" Foreground="#FFFFFFFF" FontSize="12.5"
-                                       MaxWidth="492" VerticalAlignment="Center"
-                                       Effect="{StaticResource CrispTextShadow}"
-                                       Text="Закройте Antigravity. Нажмите «УСТАНОВИТЬ» или «ВОССТАНОВИТЬ»."/>
-                        </StackPanel>
-                        <ProgressBar x:Name="BusyBar" Grid.Row="1" Height="4" Margin="0,6,0,0"
-                                     IsIndeterminate="True" Visibility="Collapsed"
-                                     Foreground="#5AC8FA" Background="#33FFFFFF" BorderThickness="0"/>
+                        <Button Grid.Column="1" Width="138" Height="32" Margin="0,0,8,0" VerticalAlignment="Top" Cursor="Hand"
+                                x:Name="ConflictsBtn" Template="{StaticResource GlassButtonTemplate}"
+                                FocusVisualStyle="{x:Null}" Background="Transparent" BorderThickness="0"
+                                ToolTip="Проверить следы старых модов и DNS-патчей Antigravity">
+                            <TextBlock Text="Старые моды…" Foreground="#FFFFFFFF" FontSize="12" FontWeight="SemiBold"
+                                       Effect="{StaticResource CrispTextShadow}"/>
+                        </Button>
+                        <Button Grid.Column="2" Width="32" Height="32" VerticalAlignment="Top" Cursor="Hand"
+                                x:Name="CloseBtn" Template="{StaticResource GlassButtonTemplate}"
+                                FocusVisualStyle="{x:Null}" Background="Transparent" BorderThickness="0" ToolTip="Закрыть">
+                            <TextBlock Text="✕" Foreground="#FFFFFFFF" FontSize="12.5" FontWeight="SemiBold"
+                                       Effect="{StaticResource CrispTextShadow}"/>
+                        </Button>
                     </Grid>
-                </Grid>
 
-                <!-- Subtle bottom hint -->
-                <TextBlock VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,4"
-                           Foreground="#E6FFFFFF" FontSize="11"
-                           Effect="{StaticResource CrispTextShadow}"
-                           Text="Резервные копии оригиналов сохраняются автоматически · VPN может потребоваться для входа"/>
+                    <!-- Path Capsule -->
+                    <Grid VerticalAlignment="Top" Margin="0,76,0,0" Height="58">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="16,0,10,0">
+                            <TextBlock Text="Папка Antigravity" Foreground="#CCFFFFFF" FontSize="11" FontWeight="SemiBold"
+                                       Effect="{StaticResource CrispTextShadow}"/>
+                            <TextBox x:Name="PathBox" Background="Transparent" BorderThickness="0"
+                                     Foreground="#FFFFFFFF" CaretBrush="#5AC8FA" FontSize="12.5"
+                                     Padding="0,2,0,0" VerticalContentAlignment="Center"
+                                     Effect="{StaticResource CrispTextShadow}"/>
+                        </StackPanel>
+                        <Button Grid.Column="1" Width="106" Height="36" Margin="0,0,11,0" Cursor="Hand"
+                                x:Name="BrowseBtn" Template="{StaticResource GlassButtonTemplate}"
+                                FocusVisualStyle="{x:Null}" Background="Transparent" BorderThickness="0">
+                            <TextBlock Text="Выбрать…" Foreground="#FFFFFFFF" FontSize="12.5" FontWeight="SemiBold"
+                                       Effect="{StaticResource CrispTextShadow}"/>
+                        </Button>
+                    </Grid>
+
+                    <!-- Action Pills -->
+                    <Grid VerticalAlignment="Top" Margin="0,158,0,0" Height="56">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="16"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Button Grid.Column="0" Height="52" Cursor="Hand"
+                                x:Name="InstallBtn" Template="{StaticResource GlassButtonTemplate}"
+                                FocusVisualStyle="{x:Null}" Background="Transparent" BorderThickness="0">
+                            <TextBlock x:Name="InstallLabel" Text="Установить" Foreground="#FFFFFFFF" FontSize="15" FontWeight="SemiBold"
+                                       Effect="{StaticResource CrispTextShadow}"/>
+                        </Button>
+                        <Button Grid.Column="2" Height="52" Cursor="Hand"
+                                x:Name="RestoreBtn" Template="{StaticResource GlassButtonTemplate}"
+                                FocusVisualStyle="{x:Null}" Background="Transparent" BorderThickness="0">
+                            <TextBlock x:Name="RestoreLabel" Text="Восстановить" Foreground="#FFFFFFFF" FontSize="15" FontWeight="SemiBold"
+                                       Effect="{StaticResource CrispTextShadow}"/>
+                        </Button>
+                    </Grid>
+
+                    <!-- Status Glass Footer -->
+                    <Grid VerticalAlignment="Top" Margin="0,232,0,0" Height="68">
+                        <Grid Margin="16,10,16,10">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="*"/>
+                                <RowDefinition Height="Auto"/>
+                            </Grid.RowDefinitions>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Ellipse x:Name="StatusDot" Width="10" Height="10" SnapsToDevicePixels="False"
+                                         Fill="#30D158" Margin="0,5,10,0" VerticalAlignment="Top"/>
+                                <TextBlock x:Name="StatusText" TextWrapping="Wrap" Foreground="#FFFFFFFF" FontSize="12.5"
+                                           MaxWidth="492" VerticalAlignment="Center"
+                                           Effect="{StaticResource CrispTextShadow}"
+                                           Text="Закройте Antigravity перед установкой."/>
+                            </StackPanel>
+                            <ProgressBar x:Name="BusyBar" Grid.Row="1" Height="4" Margin="0,6,0,0"
+                                         IsIndeterminate="True" Visibility="Collapsed"
+                                         Foreground="#5AC8FA" Background="#33FFFFFF" BorderThickness="0"/>
+                        </Grid>
+                    </Grid>
+
+                    <!-- Subtle bottom hint -->
+                    <TextBlock VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,4"
+                               Foreground="#E6FFFFFF" FontSize="11"
+                               Effect="{StaticResource CrispTextShadow}"
+                               Text="Резервная копия сохраняется автоматически · Для входа может потребоваться VPN"/>
                 </Grid>
 
                 <!-- Auto-detection failure prompt menu -->
@@ -1149,13 +1138,13 @@ $subHintText = if ($WithRussian) { 'Windows x64 · Откройте папку �
                                 <Button Width="212" Height="46" Cursor="Hand"
                                         x:Name="ModalBrowseBtn" Template="{StaticResource GlassButtonTemplate}"
                                         FocusVisualStyle="{x:Null}" Background="Transparent" BorderThickness="0">
-                                    <TextBlock Text="ВЫБРАТЬ ПАПКУ…" Foreground="#FFFFFFFF" FontSize="13.5" FontWeight="Bold"
+                                    <TextBlock Text="Выбрать папку…" Foreground="#FFFFFFFF" FontSize="14" FontWeight="SemiBold"
                                                Effect="{StaticResource CrispTextShadow}"/>
                                 </Button>
                                 <Button Width="182" Height="46" Margin="14,0,0,0" Cursor="Hand"
                                         x:Name="ModalManualBtn" Template="{StaticResource GlassButtonTemplate}"
                                         FocusVisualStyle="{x:Null}" Background="Transparent" BorderThickness="0">
-                                    <TextBlock Text="УКАЗАТЬ ВРУЧНУЮ" Foreground="#FFFFFFFF" FontSize="13" FontWeight="SemiBold"
+                                    <TextBlock Text="Указать вручную" Foreground="#FFFFFFFF" FontSize="14" FontWeight="SemiBold"
                                                Effect="{StaticResource CrispTextShadow}"/>
                                 </Button>
                             </StackPanel>
@@ -1173,6 +1162,7 @@ $win = [Windows.Markup.XamlReader]::Load($reader)
 
 $SceneImg = $win.FindName('SceneImg'); $SceneImg.Source = $sceneBmp
 $DragSurface = $win.FindName('DragSurface')
+$ConflictsBtn = $win.FindName('ConflictsBtn')
 $CloseBtn = $win.FindName('CloseBtn')
 $BrowseBtn = $win.FindName('BrowseBtn')
 $InstallBtn = $win.FindName('InstallBtn')
@@ -1189,6 +1179,7 @@ $ModalHintText = $win.FindName('ModalHintText')
 
 $CloseBtn.Tag       = [pscustomobject]@{ Normal = $btnCloseNorm; Hover = $btnCloseHov; Pressed = $btnClosePress }
 $ModalCloseBtn.Tag  = [pscustomobject]@{ Normal = $btnCloseNorm; Hover = $btnCloseHov; Pressed = $btnClosePress }
+$ConflictsBtn.Tag   = [pscustomobject]@{ Normal = $btnConflictsNorm; Hover = $btnConflictsHov; Pressed = $btnConflictsPress }
 $BrowseBtn.Tag      = [pscustomobject]@{ Normal = $btnMiniNorm;  Hover = $btnMiniHov;  Pressed = $btnMiniPress }
 $InstallBtn.Tag     = [pscustomobject]@{ Normal = $btnPriNorm;   Hover = $btnPriHov;   Pressed = $btnPriPress }
 $RestoreBtn.Tag     = [pscustomobject]@{ Normal = $btnSecNorm;   Hover = $btnSecHov;   Pressed = $btnSecPress }
@@ -1267,6 +1258,25 @@ $BrowseBtn.Add_Click({
     [void](Select-AntigravityFolder)
 })
 
+function Open-ConflictsDialog {
+    $conflicts = Join-Path $PSScriptRoot 'Conflicts.ps1'
+    if (!(Test-Path -LiteralPath $conflicts)) {
+        [void][System.Windows.Forms.MessageBox]::Show('Файл проверки старых модов (Conflicts.ps1) не найден.', 'Проверка недоступна', 'OK', 'Warning')
+        return
+    }
+    $argsList = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$conflicts`"")
+    $curPath = $PathBox.Text.Trim()
+    if (-not [string]::IsNullOrWhiteSpace($curPath)) {
+        $argsList += @('-AppPath', "`"$curPath`"")
+    }
+    Start-Process -FilePath 'powershell.exe' -ArgumentList $argsList
+}
+
+$ConflictsBtn.Add_Click({
+    if (-not $ConflictsBtn.IsEnabled) { return }
+    Open-ConflictsDialog
+})
+
 $ModalCloseBtn.Add_Click({ $win.Close() })
 $ModalManualBtn.Add_Click({
     $NotFoundOverlay.Visibility = 'Collapsed'
@@ -1296,6 +1306,7 @@ function Set-Busy([bool]$busy) {
     $InstallBtn.IsEnabled = -not $busy
     $RestoreBtn.IsEnabled = -not $busy
     $BrowseBtn.IsEnabled = -not $busy
+    $ConflictsBtn.IsEnabled = -not $busy
     $PathBox.IsReadOnly = $busy
     $BusyBar.Visibility = if ($busy) { 'Visible' } else { 'Collapsed' }
 }
@@ -1351,5 +1362,62 @@ function Start-Action([bool]$rollback) {
 
 $InstallBtn.Add_Click({ Start-Action $false })
 $RestoreBtn.Add_Click({ Start-Action $true })
+
+$script:ConflictScanDone = $false
+$script:ConflictWorker = $null
+$script:ConflictTimer = New-Object System.Windows.Threading.DispatcherTimer
+$script:ConflictTimer.Interval = [TimeSpan]::FromMilliseconds(120)
+$script:ConflictTimer.Add_Tick({
+    if ($null -eq $script:ConflictWorker -or -not $script:ConflictWorker.Handle.IsCompleted) { return }
+    $script:ConflictTimer.Stop()
+    $cw = $script:ConflictWorker
+    $script:ConflictWorker = $null
+    try {
+        $jsonText = ($cw.Ps.EndInvoke($cw.Handle) | Out-String)
+        $scan = $jsonText | ConvertFrom-Json
+        if ($scan -and @($scan.Candidates).Count -gt 0) {
+            $count = @($scan.Candidates).Count
+            $answer = [System.Windows.Forms.MessageBox]::Show(
+                "Обнаружены возможные следы старых модов или DNS-патчей Antigravity ($count). Открыть окно проверки и выбора для удаления?`r`nНикакие изменения не выполняются без вашего явного подтверждения.",
+                'Обнаружены старые моды и DNS-патчи',
+                'YesNo',
+                'Information'
+            )
+            if ($answer -eq [System.Windows.Forms.DialogResult]::Yes) {
+                Open-ConflictsDialog
+            }
+        }
+    } catch {
+        # Keep installer responsive even if background conflict probe fails
+    } finally {
+        $cw.Ps.Dispose()
+        $cw.Pool.Close()
+        $cw.Pool.Dispose()
+    }
+})
+
+$win.Add_ContentRendered({
+    if ($SkipConflictScan -or $script:ConflictScanDone) { return }
+    $script:ConflictScanDone = $true
+    $conflicts = Join-Path $PSScriptRoot 'Conflicts.ps1'
+    if (!(Test-Path -LiteralPath $conflicts)) { return }
+    try {
+        $pool = [RunspaceFactory]::CreateRunspacePool(1, 1)
+        $pool.Open()
+        $ps = [PowerShell]::Create()
+        $ps.RunspacePool = $pool
+        [void]$ps.AddScript({
+            param($scriptPath, $appDir)
+            if ([string]::IsNullOrWhiteSpace($appDir)) {
+                & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $scriptPath -ReadOnly
+            } else {
+                & powershell.exe -NoProfile -ExecutionPolicy Bypass -File $scriptPath -ReadOnly -AppPath $appDir
+            }
+        }).AddArgument($conflicts).AddArgument($PathBox.Text.Trim())
+        $handle = $ps.BeginInvoke()
+        $script:ConflictWorker = @{ Ps = $ps; Pool = $pool; Handle = $handle }
+        $script:ConflictTimer.Start()
+    } catch {}
+})
 
 [void]$win.ShowDialog()
