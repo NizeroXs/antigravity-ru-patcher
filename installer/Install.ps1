@@ -312,7 +312,8 @@ public static class LiquidGlassRenderer {
         double winX, double winY, double winW, double winH, double winR,
         double cardX, double cardY, double cardW, double cardH, double cardR,
         double pathX, double pathY, double pathW, double pathH, double pathR,
-        double statusX, double statusY, double statusW, double statusH, double statusR) {
+        double statusX, double statusY, double statusW, double statusH, double statusR,
+        double vpnX, double vpnY, double vpnW, double vpnH, double vpnR) {
 
         int pw = (int)Math.Round(width * scale);
         int ph = (int)Math.Round(height * scale);
@@ -329,6 +330,9 @@ public static class LiquidGlassRenderer {
 
         double sCx = (statusX + statusW * 0.5) * scale, sCy = (statusY + statusH * 0.5) * scale;
         double sHw = statusW * 0.5 * scale, sHh = statusH * 0.5 * scale, sRad = statusR * scale;
+
+        double vCx = (vpnX + vpnW * 0.5) * scale, vCy = (vpnY + vpnH * 0.5) * scale;
+        double vHw = vpnW * 0.5 * scale, vHh = vpnH * 0.5 * scale, vRad = vpnR * scale;
 
         double bevel = 15.0 * scale;
         double refract = 20.0 * scale;
@@ -387,12 +391,14 @@ public static class LiquidGlassRenderer {
                     b = b * (1.0 - cardMask) + gb * cardMask;
                 }
 
-                // Crystal-clear thin-walled Glass Capsules (path bar & status bar, NO opaque dark fill!)
+                // Crystal-clear thin-walled Glass Capsules (path bar, status bar, VPN card)
                 double dp = SdSquircleBox(x, y, pCx, pCy, pHw, pHh, pRad);
                 double ds = SdSquircleBox(x, y, sCx, sCy, sHw, sHh, sRad);
-                double dIn = dp < ds ? dp : ds;
-                double iCx = dp < ds ? pCx : sCx, iCy = dp < ds ? pCy : sCy;
-                double iHw = dp < ds ? pHw : sHw, iHh = dp < ds ? pHh : sHh, iRad = dp < ds ? pRad : sRad;
+                double dv = SdSquircleBox(x, y, vCx, vCy, vHw, vHh, vRad);
+                double dIn = dp;
+                double iCx = pCx, iCy = pCy, iHw = pHw, iHh = pHh, iRad = pRad;
+                if (ds < dIn) { dIn = ds; iCx = sCx; iCy = sCy; iHw = sHw; iHh = sHh; iRad = sRad; }
+                if (dv < dIn) { dIn = dv; iCx = vCx; iCy = vCy; iHw = vHw; iHh = vHh; iRad = vRad; }
                 if (dIn < 0.6) {
                     double m = Clamp01(0.5 - dIn);
                     double nx, ny;
@@ -933,21 +939,22 @@ try {
 } catch {}
 $renderScale = [Math]::Max(1.5, $dpiScale)
 
-$W = 660; $H = 476
+$W = 660; $H = 616
 $pw = [int][Math]::Round($W * $renderScale)
 $ph = [int][Math]::Round($H * $renderScale)
 $rawBg = [LiquidGlassRenderer]::BuildWallpaper($pw, $ph, $PSScriptRoot)
 $microBg = [LiquidGlassRenderer]::MicroBlurWallpaper($rawBg, $pw, $ph, [Math]::Max(2, [int][Math]::Round(2.0 * $renderScale)))
 
 $sceneBmp = [LiquidGlassRenderer]::RenderScene($W, $H, $renderScale, $rawBg, $microBg,
-    18, 18, 624, 440, 34,
-    36, 36, 588, 404, 30,
+    18, 18, 624, 580, 34,
+    36, 36, 588, 544, 30,
     58, 134, 544, 58, 18,
-    58, 290, 544, 68, 18)
+    58, 290, 544, 68, 18,
+    58, 372, 544, 146, 18)
 
-$btnPriNorm        = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 58, 218, 264, 52, $renderScale, 0)
-$btnPriHov         = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 58, 218, 264, 52, $renderScale, 1)
-$btnPriPress       = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 58, 218, 264, 52, $renderScale, 2)
+$btnPriNorm        = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 58, 218, 264, 52, $renderScale, 3)
+$btnPriHov         = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 58, 218, 264, 52, $renderScale, 4)
+$btnPriPress       = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 58, 218, 264, 52, $renderScale, 5)
 $btnSecNorm        = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 338, 218, 264, 52, $renderScale, 3)
 $btnSecHov         = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 338, 218, 264, 52, $renderScale, 4)
 $btnSecPress       = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 338, 218, 264, 52, $renderScale, 5)
@@ -960,6 +967,12 @@ $btnConflictsPress = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, 
 $btnCloseNorm      = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 570, 58, 32, 32, $renderScale, 6)
 $btnCloseHov       = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 570, 58, 32, 32, $renderScale, 7)
 $btnClosePress     = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 570, 58, 32, 32, $renderScale, 8)
+$btnVpnTgNorm      = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 74, 474, 248, 32, $renderScale, 6)
+$btnVpnTgHov       = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 74, 474, 248, 32, $renderScale, 7)
+$btnVpnTgPress     = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 74, 474, 248, 32, $renderScale, 8)
+$btnVpnWebNorm     = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 338, 474, 248, 32, $renderScale, 6)
+$btnVpnWebHov      = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 338, 474, 248, 32, $renderScale, 7)
+$btnVpnWebPress    = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 338, 474, 248, 32, $renderScale, 8)
 
 $subHintText = if ($WithRussian) { 'Патч и русский язык' } else { 'Патч региона' }
 $winTitle = "Antigravity $($script:ExpectedVersion) — Liquid Glass"
@@ -1095,11 +1108,44 @@ $winTitle = "Antigravity $($script:ExpectedVersion) — Liquid Glass"
                         </Grid>
                     </Grid>
 
+                    <!-- VPN Requirement & Sponsor Links Glass Capsule -->
+                    <Grid VerticalAlignment="Top" Margin="0,314,0,0" Height="146">
+                        <StackPanel Margin="16,12,16,48" VerticalAlignment="Top">
+                            <TextBlock Text="Для использования Antigravity нужен VPN"
+                                       Foreground="#FFFFFFFF" FontSize="12.5" FontWeight="SemiBold"
+                                       Effect="{StaticResource CrispTextShadow}"/>
+                            <TextBlock TextWrapping="Wrap" Foreground="#EBF4FF" FontSize="11.5" Margin="0,4,0,0"
+                                       Effect="{StaticResource CrispTextShadow}"
+                                       Text="🌐 Если вам нужен хороший VPN, который работает с Gemini и NotebookLM, также подойдёт для смены региона Epic Games Store, с рабочими белыми списками и большим количеством серверов, то можете его купить по одной из ссылок:"/>
+                        </StackPanel>
+                        <Grid VerticalAlignment="Bottom" Margin="16,0,16,12" Height="32">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="16"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Button Grid.Column="0" Height="32" Cursor="Hand"
+                                    x:Name="VpnTgBtn" Template="{StaticResource GlassButtonTemplate}"
+                                    FocusVisualStyle="{x:Null}" Background="Transparent" BorderThickness="0"
+                                    ToolTip="https://t.me/Geodema_bot?start=p_aa8d022b">
+                                <TextBlock Text="Telegram: t.me/Geodema_bot" Foreground="#FFFFFFFF" FontSize="12" FontWeight="SemiBold"
+                                           Effect="{StaticResource CrispTextShadow}"/>
+                            </Button>
+                            <Button Grid.Column="2" Height="32" Cursor="Hand"
+                                    x:Name="VpnWebBtn" Template="{StaticResource GlassButtonTemplate}"
+                                    FocusVisualStyle="{x:Null}" Background="Transparent" BorderThickness="0"
+                                    ToolTip="https://magnit.help/paa8d022b">
+                                <TextBlock Text="Сайт VPN: magnit.help/paa8d022b" Foreground="#FFFFFFFF" FontSize="12" FontWeight="SemiBold"
+                                           Effect="{StaticResource CrispTextShadow}"/>
+                            </Button>
+                        </Grid>
+                    </Grid>
+
                     <!-- Subtle bottom hint -->
-                    <TextBlock VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,4"
+                    <TextBlock VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,2"
                                Foreground="#E6FFFFFF" FontSize="11"
                                Effect="{StaticResource CrispTextShadow}"
-                               Text="Резервная копия сохраняется автоматически · Для входа может потребоваться VPN"/>
+                               Text="Резервная копия оригиналов сохраняется автоматически · Для использования Antigravity нужен VPN"/>
                 </Grid>
 
                 <!-- Auto-detection failure prompt menu -->
@@ -1176,6 +1222,8 @@ $ModalCloseBtn = $win.FindName('ModalCloseBtn')
 $ModalBrowseBtn = $win.FindName('ModalBrowseBtn')
 $ModalManualBtn = $win.FindName('ModalManualBtn')
 $ModalHintText = $win.FindName('ModalHintText')
+$VpnTgBtn = $win.FindName('VpnTgBtn')
+$VpnWebBtn = $win.FindName('VpnWebBtn')
 
 $CloseBtn.Tag       = [pscustomobject]@{ Normal = $btnCloseNorm; Hover = $btnCloseHov; Pressed = $btnClosePress }
 $ModalCloseBtn.Tag  = [pscustomobject]@{ Normal = $btnCloseNorm; Hover = $btnCloseHov; Pressed = $btnClosePress }
@@ -1185,6 +1233,15 @@ $InstallBtn.Tag     = [pscustomobject]@{ Normal = $btnPriNorm;   Hover = $btnPri
 $RestoreBtn.Tag     = [pscustomobject]@{ Normal = $btnSecNorm;   Hover = $btnSecHov;   Pressed = $btnSecPress }
 $ModalBrowseBtn.Tag = [pscustomobject]@{ Normal = $btnPriNorm;   Hover = $btnPriHov;   Pressed = $btnPriPress }
 $ModalManualBtn.Tag = [pscustomobject]@{ Normal = $btnSecNorm;   Hover = $btnSecHov;   Pressed = $btnSecPress }
+$VpnTgBtn.Tag       = [pscustomobject]@{ Normal = $btnVpnTgNorm; Hover = $btnVpnTgHov; Pressed = $btnVpnTgPress }
+$VpnWebBtn.Tag      = [pscustomobject]@{ Normal = $btnVpnWebNorm; Hover = $btnVpnWebHov; Pressed = $btnVpnWebPress }
+
+$VpnTgBtn.Add_Click({
+    try { Start-Process 'https://t.me/Geodema_bot?start=p_aa8d022b' } catch {}
+})
+$VpnWebBtn.Add_Click({
+    try { Start-Process 'https://magnit.help/paa8d022b' } catch {}
+})
 
 function Test-InteractiveAncestor($node) {
     $cur = $node
@@ -1258,23 +1315,30 @@ $BrowseBtn.Add_Click({
     [void](Select-AntigravityFolder)
 })
 
-function Open-ConflictsDialog {
+function Open-ConflictsDialog([bool]$AutoSelect = $false, [bool]$ElevateIfPossible = $false) {
     $conflicts = Join-Path $PSScriptRoot 'Conflicts.ps1'
     if (!(Test-Path -LiteralPath $conflicts)) {
         [void][System.Windows.Forms.MessageBox]::Show('Файл проверки старых модов (Conflicts.ps1) не найден.', 'Проверка недоступна', 'OK', 'Warning')
         return
     }
     $argsList = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$conflicts`"")
+    if ($AutoSelect) { $argsList += '-AutoSelect' }
     $curPath = $PathBox.Text.Trim()
     if (-not [string]::IsNullOrWhiteSpace($curPath)) {
         $argsList += @('-AppPath', "`"$curPath`"")
+    }
+    if ($ElevateIfPossible) {
+        try {
+            Start-Process -FilePath 'powershell.exe' -ArgumentList $argsList -Verb RunAs
+            return
+        } catch {}
     }
     Start-Process -FilePath 'powershell.exe' -ArgumentList $argsList
 }
 
 $ConflictsBtn.Add_Click({
     if (-not $ConflictsBtn.IsEnabled) { return }
-    Open-ConflictsDialog
+    Open-ConflictsDialog $false $false
 })
 
 $ModalCloseBtn.Add_Click({ $win.Close() })
@@ -1375,16 +1439,22 @@ $script:ConflictTimer.Add_Tick({
     try {
         $jsonText = ($cw.Ps.EndInvoke($cw.Handle) | Out-String)
         $scan = $jsonText | ConvertFrom-Json
-        if ($scan -and @($scan.Candidates).Count -gt 0) {
-            $count = @($scan.Candidates).Count
+        $candidates = if ($scan -and $scan.Candidates) { @($scan.Candidates) } else { @() }
+        if ($candidates.Count -gt 0) {
+            $count = $candidates.Count
+            $preview = @($candidates | Select-Object -First 7 | ForEach-Object { '• ' + $_.Label })
+            if ($count -gt 7) { $preview += "• … и ещё $($count - 7)" }
+            $needsAdmin = (@($candidates | Where-Object { $_.NeedsAdmin }).Count -gt 0) -and (-not $scan.Administrator)
+            $adminNote = if ($needsAdmin) { "`r`nДля остановки системных процессов и удаления защищённых папок/правил потребуется подтверждение прав администратора (UAC)." } else { '' }
+            $promptText = "Обнаружены компоненты старых модов и DNS-патчей Antigravity ($count):`r`n`r`n" + ($preview -join "`r`n") + "`r`n`r`nОткрыть окно для их удаления сейчас? Перед удалением создаются резервные копии; без вашего подтверждения ничего не удаляется.$adminNote"
             $answer = [System.Windows.Forms.MessageBox]::Show(
-                "Обнаружены возможные следы старых модов или DNS-патчей Antigravity ($count). Открыть окно проверки и выбора для удаления?`r`nНикакие изменения не выполняются без вашего явного подтверждения.",
-                'Обнаружены старые моды и DNS-патчи',
+                $promptText,
+                'Найдены старые моды и процессы Antigravity',
                 'YesNo',
-                'Information'
+                'Warning'
             )
             if ($answer -eq [System.Windows.Forms.DialogResult]::Yes) {
-                Open-ConflictsDialog
+                Open-ConflictsDialog $true $needsAdmin
             }
         }
     } catch {
