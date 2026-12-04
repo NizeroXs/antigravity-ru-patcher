@@ -1,35 +1,23 @@
 <div align="center">
 
-<h1>🍎 macOS를 사용 중이신가요?</h1>
-
-<p><strong>MacBook, iMac, Mac mini, Mac Studio</strong> 등 Apple 컴퓨터 사용자는 아래 타사 패처를 사용해 보시기 바랍니다:</p>
-
-<p><strong>Open Antigravity Patcher by AvenCores</strong></p>
+<h2>🍎 macOS 또는 🐧 Linux를 사용 중이신가요?</h2>
 
 <p>
   <a href="https://sourceforge.net/projects/open-antigravity-patcher/files/">
-    <img src="https://img.shields.io/badge/Download_Open_Antigravity_Patcher-SourceForge-0071E3?style=for-the-badge&logo=apple&logoColor=white" alt="최신 버전 다운로드 — Open Antigravity Patcher by AvenCores (SourceForge)" height="48">
+    <img src="https://img.shields.io/badge/Download_for_macOS-SourceForge-0071E3?style=for-the-badge&logo=apple&logoColor=white" alt="Open Antigravity Patcher by AvenCores (SourceForge)" height="38">
   </a>
 </p>
 
-<p>
-  <sub>
-    최신 버전 다운로드(SourceForge): <a href="https://sourceforge.net/projects/open-antigravity-patcher/files/">sourceforge.net/projects/open-antigravity-patcher/files/</a><br>
-    <em>원본 AvenCores GitHub 페이지는 현재 접속할 수 없어(HTTP 404), 기본 다운로드 버튼은 검증된 SourceForge 페이지로 연결됩니다.</em>
-  </sub>
-</p>
+<p><sub><strong>🍎 macOS (Open Antigravity Patcher by AvenCores):</strong> 원본 GitHub 페이지는 현재 접속할 수 없으며(404), <a href="https://sourceforge.net/projects/open-antigravity-patcher/files/">SourceForge</a>에서 다운로드할 수 있습니다.<br>Mac용 대안: <a href="https://github.com/RendeRR/antigravity-patcher">RendeRR</a> · <a href="https://github.com/QNIX-Dev/eligibility-antigravity-patcher">QNIX-Dev</a> · <a href="https://github.com/pdnczone/open-antigravity-patcher">pdnczone</a> · <a href="https://github.com/cu-e/antigravity-region-fix">cu-e</a> · <a href="https://github.com/etosheartem/ag-repatch">ag-repatch</a></sub></p>
+
+<p><sub><strong>🐧 Linux (지역 제한 우회를 위한 가장 간단한 패처):</strong><br>
+• <a href="https://github.com/dalroot/antigravity-cleaner"><strong>dalroot/antigravity-cleaner</strong></a> — 종속성 없는 사전 빌드 바이너리 또는 한 줄 명령어로 설치 (<code>curl -fsSL https://raw.githubusercontent.com/dalroot/antigravity-cleaner/main/install.sh | bash</code>)<br>
+• <a href="https://github.com/QNIX-Dev/eligibility-antigravity-patcher"><strong>QNIX-Dev/eligibility-antigravity-patcher</strong></a> — 서드파티 라이브러리 없는 간단한 Python 스크립트 (시스템에서 Antigravity를 자동으로 찾음)<br>
+• <a href="https://github.com/RendeRR/antigravity-patcher"><strong>RendeRR/antigravity-patcher</strong></a> — 단일 Python 스크립트 (<code>python3 antigravity_patcher.py patch</code>)</sub></p>
 
 </div>
 
-<sub><strong>해결되지 않았나요? 다른 대체 패처도 시도해 보세요:</strong></sub>
-
-- <sub><strong>RendeRR</strong> — https://github.com/RendeRR/antigravity-patcher</sub>
-- <sub><strong>QNIX-Dev</strong> — https://github.com/QNIX-Dev/eligibility-antigravity-patcher</sub>
-- <sub><strong>pdnczone</strong> — https://github.com/pdnczone/open-antigravity-patcher</sub>
-- <sub><strong>cu-e</strong> — https://github.com/cu-e/antigravity-region-fix</sub>
-- <sub><strong>ag-repatch</strong> — https://github.com/etosheartem/ag-repatch</sub>
-
-<sub><em>이는 독립적인 제3자 프로젝트이므로 특정 Antigravity 버전과의 호환성은 별도로 확인해야 합니다.</em></sub>
+<sub><em>안내된 macOS 및 Linux 프로젝트는 독립적인 제3자 개발 프로젝트입니다.</em></sub>
 
 <hr>
 

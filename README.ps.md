@@ -1,35 +1,23 @@
 <div align="center">
 
-<h1>🍎 ایا macOS کاروئ؟</h1>
-
-<p>د <strong>MacBook، iMac، Mac mini، Mac Studio</strong> او نورو اپل کمپیوټرونو کاروونکو ته سپارښتنه کوو چې دا د درېیمې ډلې پېچر وازمويي:</p>
-
-<p><strong>Open Antigravity Patcher by AvenCores</strong></p>
+<h2>🍎 ایا macOS یا 🐧 Linux کاروئ؟</h2>
 
 <p>
   <a href="https://sourceforge.net/projects/open-antigravity-patcher/files/">
-    <img src="https://img.shields.io/badge/Download_Open_Antigravity_Patcher-SourceForge-0071E3?style=for-the-badge&logo=apple&logoColor=white" alt="وروستۍ نسخه کښته کړئ — Open Antigravity Patcher by AvenCores (SourceForge)" height="48">
+    <img src="https://img.shields.io/badge/Download_for_macOS-SourceForge-0071E3?style=for-the-badge&logo=apple&logoColor=white" alt="Open Antigravity Patcher by AvenCores (SourceForge)" height="38">
   </a>
 </p>
 
-<p>
-  <sub>
-    وروستۍ نسخه کښته کول (SourceForge): <a href="https://sourceforge.net/projects/open-antigravity-patcher/files/">sourceforge.net/projects/open-antigravity-patcher/files/</a><br>
-    <em>د AvenCores اصلي GitHub پاڼه اوس مهال نه خلاصېږي (HTTP 404)، نو ځکه اصلي تڼۍ د SourceForge باوري پاڼې ته تړل شوې ده.</em>
-  </sub>
-</p>
+<p><sub><strong>🍎 macOS (Open Antigravity Patcher by AvenCores):</strong> په GitHub اصلي پاڼه اوس مهال د لاسرسي وړ نه ده (404)، کښته کول له <a href="https://sourceforge.net/projects/open-antigravity-patcher/files/">SourceForge</a> څخه.<br>د Mac بدیلونه: <a href="https://github.com/RendeRR/antigravity-patcher">RendeRR</a> · <a href="https://github.com/QNIX-Dev/eligibility-antigravity-patcher">QNIX-Dev</a> · <a href="https://github.com/pdnczone/open-antigravity-patcher">pdnczone</a> · <a href="https://github.com/cu-e/antigravity-region-fix">cu-e</a> · <a href="https://github.com/etosheartem/ag-repatch">ag-repatch</a></sub></p>
+
+<p><sub><strong>🐧 Linux (د سیمې بندیز د تېرولو تر ټولو اسانه پېچرونه):</strong><br>
+• <a href="https://github.com/dalroot/antigravity-cleaner"><strong>dalroot/antigravity-cleaner</strong></a> — بې له اضافي اړتیاوو چمتو بائنري فایل یا په یوه کمانډ نصب (<code>curl -fsSL https://raw.githubusercontent.com/dalroot/antigravity-cleaner/main/install.sh | bash</code>)<br>
+• <a href="https://github.com/QNIX-Dev/eligibility-antigravity-patcher"><strong>QNIX-Dev/eligibility-antigravity-patcher</strong></a> — بې له بهرنیو کتابتونونو ساده Python سکرېپټ (په سیستم کې Antigravity پخپله مومي)<br>
+• <a href="https://github.com/RendeRR/antigravity-patcher"><strong>RendeRR/antigravity-patcher</strong></a> — یو ساده Python سکرېپټ (<code>python3 antigravity_patcher.py patch</code>)</sub></p>
 
 </div>
 
-<sub><strong>کار یې ونه کړ؟ دا بدیل پېچرونه هم وازمویئ:</strong></sub>
-
-- <sub><strong>RendeRR</strong> — https://github.com/RendeRR/antigravity-patcher</sub>
-- <sub><strong>QNIX-Dev</strong> — https://github.com/QNIX-Dev/eligibility-antigravity-patcher</sub>
-- <sub><strong>pdnczone</strong> — https://github.com/pdnczone/open-antigravity-patcher</sub>
-- <sub><strong>cu-e</strong> — https://github.com/cu-e/antigravity-region-fix</sub>
-- <sub><strong>ag-repatch</strong> — https://github.com/etosheartem/ag-repatch</sub>
-
-<sub><em>دا خپلواکې درېیمې ډلې پروژې دي او له ټاکلې Antigravity نسخې سره د هغوی سازګاري باید جلا وڅېړل شي.</em></sub>
+<sub><em>یادې شوې macOS او Linux پروژې خپلواکې درېیمې ډلې هڅې دي.</em></sub>
 
 <hr>
 

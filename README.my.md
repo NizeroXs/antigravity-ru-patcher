@@ -1,35 +1,23 @@
 <div align="center">
 
-<h1>🍎 macOS ကို အသုံးပြုနေပါသလား?</h1>
-
-<p><strong>MacBook, iMac, Mac mini, Mac Studio</strong> နှင့် အခြား Apple ကွန်ပျူတာ အသုံးပြုသူများအတွက် ပြင်ပ patcher တစ်ခုကို စမ်းကြည့်ရန် အကြံပြုပါသည်-</p>
-
-<p><strong>Open Antigravity Patcher by AvenCores</strong></p>
+<h2>🍎 macOS သို့မဟုတ် 🐧 Linux ကို အသုံးပြုနေပါသလား?</h2>
 
 <p>
   <a href="https://sourceforge.net/projects/open-antigravity-patcher/files/">
-    <img src="https://img.shields.io/badge/Download_Open_Antigravity_Patcher-SourceForge-0071E3?style=for-the-badge&logo=apple&logoColor=white" alt="နောက်ဆုံးဗားရှင်း ဒေါင်းလုဒ်လုပ်ရန် — Open Antigravity Patcher by AvenCores (SourceForge)" height="48">
+    <img src="https://img.shields.io/badge/Download_for_macOS-SourceForge-0071E3?style=for-the-badge&logo=apple&logoColor=white" alt="Open Antigravity Patcher by AvenCores (SourceForge)" height="38">
   </a>
 </p>
 
-<p>
-  <sub>
-    နောက်ဆုံးဗားရှင်း ဒေါင်းလုဒ် (SourceForge): <a href="https://sourceforge.net/projects/open-antigravity-patcher/files/">sourceforge.net/projects/open-antigravity-patcher/files/</a><br>
-    <em>AvenCores ၏ မူရင်း GitHub စာမျက်နှာကို လက်ရှိတွင် ဝင်ရောက်၍မရနိုင်ပါ (HTTP 404)၊ ထို့ကြောင့် အဓိကခလုတ်ကို စစ်ဆေးပြီးသော SourceForge စာမျက်နှာသို့ ချိတ်ဆက်ထားပါသည်။</em>
-  </sub>
-</p>
+<p><sub><strong>🍎 macOS (Open Antigravity Patcher by AvenCores):</strong> GitHub ရှိ မူရင်းစာမျက်နှာကို လက်ရှိတွင် ဝင်ရောက်၍မရနိုင်ပါ (404) — <a href="https://sourceforge.net/projects/open-antigravity-patcher/files/">SourceForge</a> မှ ဒေါင်းလုဒ်လုပ်ပါ။<br>Mac အတွက် အခြားရွေးချယ်စရာများ- <a href="https://github.com/RendeRR/antigravity-patcher">RendeRR</a> · <a href="https://github.com/QNIX-Dev/eligibility-antigravity-patcher">QNIX-Dev</a> · <a href="https://github.com/pdnczone/open-antigravity-patcher">pdnczone</a> · <a href="https://github.com/cu-e/antigravity-region-fix">cu-e</a> · <a href="https://github.com/etosheartem/ag-repatch">ag-repatch</a></sub></p>
+
+<p><sub><strong>🐧 Linux (ဒေသကန့်သတ်ချက် ကျော်လွှားရန် အရိုးရှင်းဆုံး patcher များ)-</strong><br>
+• <a href="https://github.com/dalroot/antigravity-cleaner"><strong>dalroot/antigravity-cleaner</strong></a> — အပိုဖိုင်မလိုသော အသင့်သုံး binary သို့မဟုတ် command တစ်ကြောင်းတည်းဖြင့် ထည့်သွင်းခြင်း (<code>curl -fsSL https://raw.githubusercontent.com/dalroot/antigravity-cleaner/main/install.sh | bash</code>)<br>
+• <a href="https://github.com/QNIX-Dev/eligibility-antigravity-patcher"><strong>QNIX-Dev/eligibility-antigravity-patcher</strong></a> — ပြင်ပ library များမလိုသော ရိုးရှင်းသည့် Python script (စနစ်အတွင်း Antigravity ကို အလိုအလျောက် ရှာဖွေပေးသည်)<br>
+• <a href="https://github.com/RendeRR/antigravity-patcher"><strong>RendeRR/antigravity-patcher</strong></a> — Python script တစ်ခုတည်း (<code>python3 antigravity_patcher.py patch</code>)</sub></p>
 
 </div>
 
-<sub><strong>အဆင်မပြေပါက အခြားရွေးချယ်စရာ patcher များကို စမ်းကြည့်ပါ-</strong></sub>
-
-- <sub><strong>RendeRR</strong> — https://github.com/RendeRR/antigravity-patcher</sub>
-- <sub><strong>QNIX-Dev</strong> — https://github.com/QNIX-Dev/eligibility-antigravity-patcher</sub>
-- <sub><strong>pdnczone</strong> — https://github.com/pdnczone/open-antigravity-patcher</sub>
-- <sub><strong>cu-e</strong> — https://github.com/cu-e/antigravity-region-fix</sub>
-- <sub><strong>ag-repatch</strong> — https://github.com/etosheartem/ag-repatch</sub>
-
-<sub><em>၎င်းတို့သည် သီးခြားပြင်ပ ပရောဂျက်များဖြစ်ပြီး သက်ဆိုင်ရာ Antigravity ဗားရှင်းနှင့် ကိုက်ညီမှုရှိမရှိကို သီးခြားစစ်ဆေးရန် လိုအပ်ပါသည်။</em></sub>
+<sub><em>ဖော်ပြထားသော macOS နှင့် Linux ပရောဂျက်များသည် သီးခြားပြင်ပ ဖန်တီးမှုများ ဖြစ်ပါသည်။</em></sub>
 
 <hr>
 

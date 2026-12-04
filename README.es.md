@@ -1,35 +1,23 @@
 <div align="center">
 
-<h1>🍎 ¿USAS macOS?</h1>
-
-<p>Para usuarios de <strong>MacBook, iMac, Mac mini, Mac Studio</strong> y otros ordenadores Apple, recomendamos probar un parcheador de terceros:</p>
-
-<p><strong>Open Antigravity Patcher by AvenCores</strong></p>
+<h2>🍎 ¿Usas macOS o 🐧 Linux?</h2>
 
 <p>
   <a href="https://sourceforge.net/projects/open-antigravity-patcher/files/">
-    <img src="https://img.shields.io/badge/Descargar_%C3%BAltima_versi%C3%B3n-SourceForge-0071E3?style=for-the-badge&logo=apple&logoColor=white" alt="Descargar última versión — Open Antigravity Patcher by AvenCores (SourceForge)" height="48">
+    <img src="https://img.shields.io/badge/Descargar_para_macOS-SourceForge-0071E3?style=for-the-badge&logo=apple&logoColor=white" alt="Open Antigravity Patcher by AvenCores (SourceForge)" height="38">
   </a>
 </p>
 
-<p>
-  <sub>
-    Descarga directa (SourceForge): <a href="https://sourceforge.net/projects/open-antigravity-patcher/files/">sourceforge.net/projects/open-antigravity-patcher/files/</a><br>
-    <em>La página original de AvenCores en GitHub no está disponible actualmente (HTTP 404), por lo que el botón principal enlaza con la página verificada en SourceForge.</em>
-  </sub>
-</p>
+<p><sub><strong>🍎 macOS (Open Antigravity Patcher by AvenCores):</strong> el original en GitHub no está disponible actualmente (404), descárgalo en <a href="https://sourceforge.net/projects/open-antigravity-patcher/files/">SourceForge</a>.<br>Alternativas para Mac: <a href="https://github.com/RendeRR/antigravity-patcher">RendeRR</a> · <a href="https://github.com/QNIX-Dev/eligibility-antigravity-patcher">QNIX-Dev</a> · <a href="https://github.com/pdnczone/open-antigravity-patcher">pdnczone</a> · <a href="https://github.com/cu-e/antigravity-region-fix">cu-e</a> · <a href="https://github.com/etosheartem/ag-repatch">ag-repatch</a></sub></p>
+
+<p><sub><strong>🐧 Linux (los parcheadores más sencillos para omitir la restricción regional):</strong><br>
+• <a href="https://github.com/dalroot/antigravity-cleaner"><strong>dalroot/antigravity-cleaner</strong></a> — binario listo para usar sin dependencias o instalación con un solo comando (<code>curl -fsSL https://raw.githubusercontent.com/dalroot/antigravity-cleaner/main/install.sh | bash</code>)<br>
+• <a href="https://github.com/QNIX-Dev/eligibility-antigravity-patcher"><strong>QNIX-Dev/eligibility-antigravity-patcher</strong></a> — script sencillo en Python sin bibliotecas de terceros (encuentra Antigravity automáticamente en el sistema)<br>
+• <a href="https://github.com/RendeRR/antigravity-patcher"><strong>RendeRR/antigravity-patcher</strong></a> — un único script de Python (<code>python3 antigravity_patcher.py patch</code>)</sub></p>
 
 </div>
 
-<sub><strong>¿No funcionó? Prueba estos parcheadores alternativos:</strong></sub>
-
-- <sub><strong>RendeRR</strong> — https://github.com/RendeRR/antigravity-patcher</sub>
-- <sub><strong>QNIX-Dev</strong> — https://github.com/QNIX-Dev/eligibility-antigravity-patcher</sub>
-- <sub><strong>pdnczone</strong> — https://github.com/pdnczone/open-antigravity-patcher</sub>
-- <sub><strong>cu-e</strong> — https://github.com/cu-e/antigravity-region-fix</sub>
-- <sub><strong>ag-repatch</strong> — https://github.com/etosheartem/ag-repatch</sub>
-
-<sub><em>Son proyectos independientes de terceros cuya compatibilidad con una versión concreta de Antigravity debe verificarse por separado.</em></sub>
+<sub><em>Los proyectos indicados para macOS y Linux son desarrollos independientes de terceros.</em></sub>
 
 <hr>
 

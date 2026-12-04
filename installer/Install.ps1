@@ -242,7 +242,7 @@ public static class LiquidGlassRenderer {
         double d, double nx, double ny, double vy, double scale,
         double bevel, double refract, double chroma,
         double tintR, double tintG, double tintB, double tintAlpha,
-        double specBoost, out double rOut, out double gOut, out double bOut) {
+        double specBoost, double minCrisp, out double rOut, out double gOut, out double bOut) {
 
         double edge = Clamp01(1.0 + d / bevel);
         double slope = Math.Pow(edge, 2.25);
@@ -254,7 +254,7 @@ public static class LiquidGlassRenderer {
         double sy = y - ny * disp;
         double dummy1, dummy2;
 
-        // Sharp unblurred background in edge meniscus; crisp micro-clarity interior
+        // Sharp unblurred background in edge meniscus; crisp micro-clarity or frosted interior
         double rRaw, gRaw, bRaw;
         SampleRgb(rawBg, pw, ph, sx - nx * ch, sy - ny * ch, out rRaw, out dummy1, out dummy2);
         SampleRgb(rawBg, pw, ph, sx, sy, out dummy1, out gRaw, out dummy2);
@@ -265,7 +265,7 @@ public static class LiquidGlassRenderer {
         SampleRgb(microBg, pw, ph, sx, sy, out dummy1, out gMicro, out dummy2);
         SampleRgb(microBg, pw, ph, sx + nx * ch * 0.5, sy + ny * ch * 0.5, out dummy1, out dummy2, out bMicro);
 
-        double crispWeight = 0.72 + 0.28 * slope;
+        double crispWeight = minCrisp + (1.0 - minCrisp) * slope;
         double rr = rMicro * (1.0 - crispWeight) + rRaw * crispWeight;
         double gg = gMicro * (1.0 - crispWeight) + gRaw * crispWeight;
         double bb = bMicro * (1.0 - crispWeight) + bRaw * crispWeight;
@@ -384,7 +384,7 @@ public static class LiquidGlassRenderer {
                     double vy = Clamp01((y - (cCy - cHh)) / (2.0 * cHh));
                     double gr, gg2, gb;
                     RenderGlassPixel(rawBg, microBg, pw, ph, x, y, dc, nx, ny, vy, scale,
-                        bevel, refract, chroma, 240.0, 248.0, 255.0, 0.035, 0.0,
+                        bevel, refract, chroma, 240.0, 248.0, 255.0, 0.035, 0.0, 0.72,
                         out gr, out gg2, out gb);
                     r = r * (1.0 - cardMask) + gr * cardMask;
                     g = g * (1.0 - cardMask) + gg2 * cardMask;
@@ -406,7 +406,7 @@ public static class LiquidGlassRenderer {
                     double vyIn = Clamp01((y - (iCy - iHh)) / (2.0 * iHh));
                     double ir, ig, ib;
                     RenderGlassPixel(rawBg, microBg, pw, ph, x, y, dIn, nx, ny, vyIn, scale,
-                        10.0 * scale, 12.0 * scale, 3.0 * scale, 242.0, 248.0, 255.0, 0.045, 0.15,
+                        10.0 * scale, 12.0 * scale, 3.0 * scale, 242.0, 248.0, 255.0, 0.045, 0.15, 0.72,
                         out ir, out ig, out ib);
                     r = r * (1.0 - m) + ir * m;
                     g = g * (1.0 - m) + ig * m;
@@ -476,7 +476,7 @@ public static class LiquidGlassRenderer {
                 double gr, gg2, gb;
                 RenderGlassPixel(rawBg, microBg, sw, sh, offX + x, offY + y, d, nx, ny, vy, scale,
                     bevel, (primary ? 13.0 : 12.0) * scale, 4.5 * scale,
-                    tR, tG, tB, tA, boost, out gr, out gg2, out gb);
+                    tR, tG, tB, tA, boost, 0.14, out gr, out gg2, out gb);
 
                 int ri = (int)Math.Round(gr); if (ri < 0) ri = 0; if (ri > 255) ri = 255;
                 int gi = (int)Math.Round(gg2); if (gi < 0) gi = 0; if (gi > 255) gi = 255;
@@ -944,6 +944,7 @@ $pw = [int][Math]::Round($W * $renderScale)
 $ph = [int][Math]::Round($H * $renderScale)
 $rawBg = [LiquidGlassRenderer]::BuildWallpaper($pw, $ph, $PSScriptRoot)
 $microBg = [LiquidGlassRenderer]::MicroBlurWallpaper($rawBg, $pw, $ph, [Math]::Max(2, [int][Math]::Round(2.0 * $renderScale)))
+$pillBg = [LiquidGlassRenderer]::MicroBlurWallpaper($rawBg, $pw, $ph, [Math]::Max(5, [int][Math]::Round(5.5 * $renderScale)))
 
 $sceneBmp = [LiquidGlassRenderer]::RenderScene($W, $H, $renderScale, $rawBg, $microBg,
     18, 18, 624, 580, 34,
@@ -952,27 +953,27 @@ $sceneBmp = [LiquidGlassRenderer]::RenderScene($W, $H, $renderScale, $rawBg, $mi
     58, 290, 544, 68, 18,
     58, 372, 544, 146, 18)
 
-$btnPriNorm        = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 58, 218, 264, 52, $renderScale, 3)
-$btnPriHov         = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 58, 218, 264, 52, $renderScale, 4)
-$btnPriPress       = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 58, 218, 264, 52, $renderScale, 5)
-$btnSecNorm        = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 338, 218, 264, 52, $renderScale, 3)
-$btnSecHov         = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 338, 218, 264, 52, $renderScale, 4)
-$btnSecPress       = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 338, 218, 264, 52, $renderScale, 5)
-$btnMiniNorm       = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 485, 145, 106, 36, $renderScale, 6)
-$btnMiniHov        = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 485, 145, 106, 36, $renderScale, 7)
-$btnMiniPress      = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 485, 145, 106, 36, $renderScale, 8)
-$btnConflictsNorm  = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 424, 58, 138, 32, $renderScale, 6)
-$btnConflictsHov   = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 424, 58, 138, 32, $renderScale, 7)
-$btnConflictsPress = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 424, 58, 138, 32, $renderScale, 8)
-$btnCloseNorm      = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 570, 58, 32, 32, $renderScale, 6)
-$btnCloseHov       = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 570, 58, 32, 32, $renderScale, 7)
-$btnClosePress     = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 570, 58, 32, 32, $renderScale, 8)
-$btnVpnTgNorm      = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 74, 474, 248, 32, $renderScale, 6)
-$btnVpnTgHov       = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 74, 474, 248, 32, $renderScale, 7)
-$btnVpnTgPress     = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 74, 474, 248, 32, $renderScale, 8)
-$btnVpnWebNorm     = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 338, 474, 248, 32, $renderScale, 6)
-$btnVpnWebHov      = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 338, 474, 248, 32, $renderScale, 7)
-$btnVpnWebPress    = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $microBg, $W, $H, 338, 474, 248, 32, $renderScale, 8)
+$btnPriNorm        = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $pillBg, $W, $H, 58, 218, 264, 52, $renderScale, 3)
+$btnPriHov         = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $pillBg, $W, $H, 58, 218, 264, 52, $renderScale, 4)
+$btnPriPress       = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $pillBg, $W, $H, 58, 218, 264, 52, $renderScale, 5)
+$btnSecNorm        = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $pillBg, $W, $H, 338, 218, 264, 52, $renderScale, 3)
+$btnSecHov         = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $pillBg, $W, $H, 338, 218, 264, 52, $renderScale, 4)
+$btnSecPress       = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $pillBg, $W, $H, 338, 218, 264, 52, $renderScale, 5)
+$btnMiniNorm       = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $pillBg, $W, $H, 485, 145, 106, 36, $renderScale, 6)
+$btnMiniHov        = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $pillBg, $W, $H, 485, 145, 106, 36, $renderScale, 7)
+$btnMiniPress      = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $pillBg, $W, $H, 485, 145, 106, 36, $renderScale, 8)
+$btnConflictsNorm  = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $pillBg, $W, $H, 424, 58, 138, 32, $renderScale, 6)
+$btnConflictsHov   = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $pillBg, $W, $H, 424, 58, 138, 32, $renderScale, 7)
+$btnConflictsPress = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $pillBg, $W, $H, 424, 58, 138, 32, $renderScale, 8)
+$btnCloseNorm      = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $pillBg, $W, $H, 570, 58, 32, 32, $renderScale, 6)
+$btnCloseHov       = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $pillBg, $W, $H, 570, 58, 32, 32, $renderScale, 7)
+$btnClosePress     = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $pillBg, $W, $H, 570, 58, 32, 32, $renderScale, 8)
+$btnVpnTgNorm      = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $pillBg, $W, $H, 74, 474, 248, 32, $renderScale, 6)
+$btnVpnTgHov       = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $pillBg, $W, $H, 74, 474, 248, 32, $renderScale, 7)
+$btnVpnTgPress     = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $pillBg, $W, $H, 74, 474, 248, 32, $renderScale, 8)
+$btnVpnWebNorm     = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $pillBg, $W, $H, 338, 474, 248, 32, $renderScale, 6)
+$btnVpnWebHov      = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $pillBg, $W, $H, 338, 474, 248, 32, $renderScale, 7)
+$btnVpnWebPress    = [LiquidGlassRenderer]::RenderGlassPillAt($rawBg, $pillBg, $W, $H, 338, 474, 248, 32, $renderScale, 8)
 
 $subHintText = if ($WithRussian) { 'Патч и русский язык' } else { 'Патч региона' }
 $winTitle = "Antigravity $($script:ExpectedVersion) — Liquid Glass"
@@ -989,13 +990,14 @@ $winTitle = "Antigravity $($script:ExpectedVersion) — Liquid Glass"
         ResizeMode="NoResize"
         FontFamily="Segoe UI">
     <Window.Resources>
-        <DropShadowEffect x:Key="CrispTextShadow" Color="#000000" BlurRadius="7" ShadowDepth="1.5" Direction="270" Opacity="1"/>
+        <DropShadowEffect x:Key="CrispTextShadow" Color="#000000" BlurRadius="4.5" ShadowDepth="2.2" Direction="300" Opacity="1" RenderingBias="Quality"/>
+        <DropShadowEffect x:Key="AmbientTextHalo" Color="#000000" BlurRadius="10" ShadowDepth="0" Opacity="0.98" RenderingBias="Quality"/>
         <ControlTemplate x:Key="GlassButtonTemplate" TargetType="Button">
             <Grid x:Name="BtnRoot" Background="Transparent">
                 <Image x:Name="ImgNorm" Stretch="Fill" Source="{Binding Tag.Normal, RelativeSource={RelativeSource TemplatedParent}}"/>
                 <Image x:Name="ImgHov" Stretch="Fill" Opacity="0" IsHitTestVisible="False" Source="{Binding Tag.Hover, RelativeSource={RelativeSource TemplatedParent}}"/>
                 <Image x:Name="ImgPress" Stretch="Fill" Opacity="0" IsHitTestVisible="False" Source="{Binding Tag.Pressed, RelativeSource={RelativeSource TemplatedParent}}"/>
-                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True" Effect="{StaticResource AmbientTextHalo}"/>
             </Grid>
             <ControlTemplate.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
@@ -1015,7 +1017,7 @@ $winTitle = "Antigravity $($script:ExpectedVersion) — Liquid Glass"
         <Image x:Name="SceneImg" Stretch="Fill" RenderOptions.BitmapScalingMode="HighQuality"/>
         <Border Margin="36,36,36,36" CornerRadius="30" Background="Transparent">
             <Grid>
-                <Grid Margin="22,22,22,20">
+                <Grid Margin="22,22,22,20" Effect="{StaticResource AmbientTextHalo}">
                     <!-- Clean Header -->
                     <Grid VerticalAlignment="Top" Height="54">
                         <Grid.ColumnDefinitions>
@@ -1151,7 +1153,7 @@ $winTitle = "Antigravity $($script:ExpectedVersion) — Liquid Glass"
                 <!-- Auto-detection failure prompt menu -->
                 <Border x:Name="NotFoundOverlay" Visibility="Collapsed" CornerRadius="30"
                         Background="#EB070B16" BorderBrush="#99FFFFFF" BorderThickness="1">
-                    <Grid Margin="22,22,22,20">
+                    <Grid Margin="22,22,22,20" Effect="{StaticResource AmbientTextHalo}">
                         <Button Width="32" Height="32" HorizontalAlignment="Right" VerticalAlignment="Top" Cursor="Hand"
                                 x:Name="ModalCloseBtn" Template="{StaticResource GlassButtonTemplate}"
                                 FocusVisualStyle="{x:Null}" Background="Transparent" BorderThickness="0" ToolTip="Закрыть">

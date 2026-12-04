@@ -1,35 +1,23 @@
 <div align="center">
 
-<h1>🍎 正在使用 macOS？</h1>
-
-<p>对于 <strong>MacBook、iMac、Mac mini、Mac Studio</strong> 等 Apple 电脑用户，建议尝试第三方补丁工具：</p>
-
-<p><strong>Open Antigravity Patcher by AvenCores</strong></p>
+<h2>🍎 正在使用 macOS 或 🐧 Linux？</h2>
 
 <p>
   <a href="https://sourceforge.net/projects/open-antigravity-patcher/files/">
-    <img src="https://img.shields.io/badge/Download_Open_Antigravity_Patcher-SourceForge-0071E3?style=for-the-badge&logo=apple&logoColor=white" alt="下载最新版本 — Open Antigravity Patcher by AvenCores (SourceForge)" height="48">
+    <img src="https://img.shields.io/badge/Download_for_macOS-SourceForge-0071E3?style=for-the-badge&logo=apple&logoColor=white" alt="Open Antigravity Patcher by AvenCores (SourceForge)" height="38">
   </a>
 </p>
 
-<p>
-  <sub>
-    下载最新版本（SourceForge）：<a href="https://sourceforge.net/projects/open-antigravity-patcher/files/">sourceforge.net/projects/open-antigravity-patcher/files/</a><br>
-    <em>AvenCores 的原 GitHub 页面当前不可用（HTTP 404），因此主按钮链接至经验证的 SourceForge 下载页面。</em>
-  </sub>
-</p>
+<p><sub><strong>🍎 macOS (Open Antigravity Patcher by AvenCores)：</strong>原 GitHub 页面当前不可用（404），请前往 <a href="https://sourceforge.net/projects/open-antigravity-patcher/files/">SourceForge</a> 下载。<br>Mac 替代方案：<a href="https://github.com/RendeRR/antigravity-patcher">RendeRR</a> · <a href="https://github.com/QNIX-Dev/eligibility-antigravity-patcher">QNIX-Dev</a> · <a href="https://github.com/pdnczone/open-antigravity-patcher">pdnczone</a> · <a href="https://github.com/cu-e/antigravity-region-fix">cu-e</a> · <a href="https://github.com/etosheartem/ag-repatch">ag-repatch</a></sub></p>
+
+<p><sub><strong>🐧 Linux（最简单的地区限制绕过补丁工具）：</strong><br>
+• <a href="https://github.com/dalroot/antigravity-cleaner"><strong>dalroot/antigravity-cleaner</strong></a> — 无需依赖的预编译二进制文件，或使用一行命令安装（<code>curl -fsSL https://raw.githubusercontent.com/dalroot/antigravity-cleaner/main/install.sh | bash</code>）<br>
+• <a href="https://github.com/QNIX-Dev/eligibility-antigravity-patcher"><strong>QNIX-Dev/eligibility-antigravity-patcher</strong></a> — 无需第三方库的简单 Python 脚本（自动查找系统中的 Antigravity）<br>
+• <a href="https://github.com/RendeRR/antigravity-patcher"><strong>RendeRR/antigravity-patcher</strong></a> — 单个 Python 脚本（<code>python3 antigravity_patcher.py patch</code>）</sub></p>
 
 </div>
 
-<sub><strong>没成功？可以尝试以下替代补丁工具：</strong></sub>
-
-- <sub><strong>RendeRR</strong> — https://github.com/RendeRR/antigravity-patcher</sub>
-- <sub><strong>QNIX-Dev</strong> — https://github.com/QNIX-Dev/eligibility-antigravity-patcher</sub>
-- <sub><strong>pdnczone</strong> — https://github.com/pdnczone/open-antigravity-patcher</sub>
-- <sub><strong>cu-e</strong> — https://github.com/cu-e/antigravity-region-fix</sub>
-- <sub><strong>ag-repatch</strong> — https://github.com/etosheartem/ag-repatch</sub>
-
-<sub><em>这些均为独立的第三方项目，与特定 Antigravity 版本的兼容性需自行单独验证。</em></sub>
+<sub><em>上述 macOS 和 Linux 项目均为独立的第三方项目。</em></sub>
 
 <hr>
 
